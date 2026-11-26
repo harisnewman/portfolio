@@ -509,17 +509,18 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
 
   /* a distant airliner: pos along a long, almost straight line; the contrail forms a little behind it */
-  function addPlane(now, ltr, y0){
-    planes.push({t: now, dur: 24000 + Math.random() * 4000, ltr: ltr, y0: y0, dy: -H * (.01 + Math.random() * .03), last: null, acc: 0});
+  function addPlane(now, ltr, y0, pre){
+    var dur = 24000 + Math.random() * 4000;
+    planes.push({t: now - (pre || 0) * dur, dur: dur, ltr: ltr, y0: y0, dy: -H * (.01 + Math.random() * .03), last: null, acc: 0});
   }
   function pPos(f, u){ var kx = f.ltr ? u : 1 - u; return {x: -40 + (W + 80) * kx, y: f.y0 + f.dy * u + Math.sin(u * 4 + f.y0) * 2}; }
-  function addFlock(now, ltr, yc){
+  function addFlock(now, ltr, yc, pre){
     var n = 7 + Math.floor(Math.random() * 5), b = [], i;
     for(i = 0; i < n; i++){
       var row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
       b.push({ox: -row * (13 + Math.random() * 5) * k, oy: side * row * (8 + Math.random() * 5) * k + (Math.random() - .5) * 5, s: (5.2 + Math.random() * 2.6) * k, ph: Math.random() * 6.28, fr: 3.8 + Math.random() * 2.2, gl: Math.random() * 6.28});
     }
-    flocks.push({t: now, dur: 17000 + Math.random() * 3000, ltr: ltr, yc: yc, b: b});
+    var fd = 17000 + Math.random() * 3000; flocks.push({t: now - (pre || 0) * fd, dur: fd, ltr: ltr, yc: yc, b: b});
   }
   function jet(c, sc){
     c.save(); c.scale(sc, sc);
@@ -538,11 +539,11 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   function frame(now){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
     if(on && now >= cycleAt){
-      cycleAt = now + 38000;
-      queue = [{at: now, f: function(){ addPlane(now, Math.random() < .5, H * (.04 + Math.random() * .04)); }},
-               {at: now + 8500, f: function(){ addFlock(now + 8500, Math.random() < .5, H * (.23 + Math.random() * .07)); }},
-               {at: now + 17000, f: function(){ addPlane(now + 17000, Math.random() < .5, H * (.09 + Math.random() * .03)); }},
-               {at: now + 27000, f: function(){ addFlock(now + 27000, Math.random() < .5, H * (.25 + Math.random() * .06)); }}];
+      cycleAt = now + 40000;
+      queue = [{at: now, f: function(){ addPlane(now, Math.random() < .5, H * (.04 + Math.random() * .04), .22 + Math.random() * .12); }},
+               {at: now + 300, f: function(){ addFlock(now + 300, Math.random() < .5, H * (.23 + Math.random() * .07), .18 + Math.random() * .1); }},
+               {at: now + 11000, f: function(){ addPlane(now + 11000, Math.random() < .5, H * (.09 + Math.random() * .03)); }},
+               {at: now + 24000, f: function(){ addFlock(now + 24000, Math.random() < .5, H * (.25 + Math.random() * .06)); }}];
     }
     queue = queue.filter(function(q){ if(now >= q.at){ q.f(); return false; } return true; });
 
@@ -584,49 +585,61 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     if(on || planes.length || flocks.length || puffs.length || queue.length) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, W, H); }
   }
   function check(){
-    var now = progress() >= .985 && !reduce;
-    if(now && !on){ on = true; cycleAt = performance.now() + 500; if(!raf) raf = requestAnimationFrame(frame); }
+    var now = progress() >= .5 && !reduce;
+    if(now && !on){ on = true; cycleAt = performance.now(); if(!raf) raf = requestAnimationFrame(frame); }
     if(!now && on){ on = false; queue = []; planes = []; flocks = []; puffs = []; }
   }
   window.addEventListener('scroll', check, {passive: true}); check();
 })();
 </script>
 <script>
-/* paging: one swipe / wheel / key press moves exactly one page, however hard it is flicked */
+/* paging: the page follows the finger, then one swipe / wheel / key moves exactly one page */
 (function(){
-  var act2 = document.getElementById('act2'), anim = null, lastW = 0, ty = null, tt = 0;
+  var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), anim = null, lastW = 0, drag = null;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function stops(){ var vh = document.getElementById('scene').clientHeight, t = act2.offsetTop; return [0, t, t + act2.offsetHeight - vh]; }
-  function cur(){ var st = stops(), y = window.scrollY, bi = 0, i; for(i = 1; i < st.length; i++) if(Math.abs(st[i] - y) < Math.abs(st[bi] - y)) bi = i; return bi; }
+  function stops(){ var t = act2.offsetTop; return [0, t, t + act2.offsetHeight - scene.clientHeight]; }
+  function near(y){ var st = stops(), bi = 0, i; for(i = 1; i < st.length; i++) if(Math.abs(st[i] - y) < Math.abs(st[bi] - y)) bi = i; return bi; }
+  function stop(){ if(anim){ cancelAnimationFrame(anim.raf); anim = null; } }
   function go(i, instant){
-    var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i];
-    if(anim) cancelAnimationFrame(anim.raf);
-    if(instant || reduce || Math.abs(to - from) < 2){ window.scrollTo(0, to); anim = null; return; }
-    var dur = Math.abs(to - from) > st[1] * 1.2 ? 1900 : 1100, t0 = performance.now(); anim = {i: i};
+    var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i]; stop();
+    if(instant || reduce || Math.abs(to - from) < 2){ window.scrollTo(0, to); return; }
+    var dist = Math.abs(to - from), dur = Math.max(380, Math.min(1500, 380 + dist * .75)), t0 = performance.now(); anim = {};
     (function step(now){
-      var u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      var u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3);
       window.scrollTo(0, from + (to - from) * e);
       if(u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; lastW = performance.now(); }
     })(t0);
   }
-  function step(dir){ if(anim) return; go(cur() + dir); }
+  function step(dir){ go(near(window.scrollY) + dir); }
   window.addEventListener('wheel', function(e){
     e.preventDefault(); var now = performance.now();
-    if(anim){ lastW = now; return; }
-    if(now - lastW < 140){ lastW = now; return; }
-    lastW = now; if(Math.abs(e.deltaY) > 3) step(e.deltaY > 0 ? 1 : -1);
+    if(anim || now - lastW < 120){ lastW = now; return; }
+    lastW = now; if(Math.abs(e.deltaY) > 2) step(e.deltaY > 0 ? 1 : -1);
   }, {passive: false});
-  window.addEventListener('touchstart', function(e){ ty = e.touches[0].clientY; tt = performance.now(); }, {passive: true});
-  window.addEventListener('touchend', function(e){
-    if(ty == null) return; var dy = ty - e.changedTouches[0].clientY, dt = performance.now() - tt; ty = null;
-    if(Math.abs(dy) > 38 || (Math.abs(dy) > 16 && dt < 250)) step(dy > 0 ? 1 : -1);
+  window.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return; stop();
+    drag = {y: e.touches[0].clientY, s: window.scrollY, i: near(window.scrollY), last: e.touches[0].clientY, t: performance.now(), v: 0, moved: false};
   }, {passive: true});
+  window.addEventListener('touchmove', function(e){
+    if(!drag) return; var y = e.touches[0].clientY, now = performance.now(), st = stops();
+    if(Math.abs(drag.y - y) > 6) drag.moved = true;
+    drag.v = .7 * drag.v + .3 * ((drag.last - y) / Math.max(1, now - drag.t)); drag.last = y; drag.t = now;
+    var lo = st[Math.max(0, drag.i - 1)], hi = st[Math.min(2, drag.i + 1)];
+    window.scrollTo(0, Math.max(lo, Math.min(hi, drag.s + (drag.y - y))));
+  }, {passive: true});
+  function release(){
+    if(!drag) return; var d = drag; drag = null; if(!d.moved) return;
+    var delta = window.scrollY - d.s, vh = scene.clientHeight, dir = 0;
+    if(Math.abs(d.v) > .35) dir = d.v > 0 ? 1 : -1; else if(Math.abs(delta) > vh * .1) dir = delta > 0 ? 1 : -1;
+    go(d.i + dir);
+  }
+  window.addEventListener('touchend', release, {passive: true}); window.addEventListener('touchcancel', release, {passive: true});
   window.addEventListener('keydown', function(e){
     var k = e.key, d = (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
     if(k === 'Home'){ e.preventDefault(); go(0); } else if(k === 'End'){ e.preventDefault(); go(2); } else if(d){ e.preventDefault(); step(d); }
   });
-  window.addEventListener('resize', function(){ if(!anim) go(cur(), true); });
-  window.addEventListener('load', function(){ go(cur(), true); });
+  window.addEventListener('resize', function(){ if(!anim && !drag) go(near(window.scrollY), true); });
+  window.addEventListener('load', function(){ go(near(window.scrollY), true); });
 })();
 </script>
 
