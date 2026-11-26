@@ -577,7 +577,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
       var u = (now - f.t) / f.dur, t = now / 1000, dir = f.ltr ? 1 : -1;
       var gx = f.ltr ? -90 + (W + 180) * u : W + 90 - (W + 180) * u, gy = f.yc + Math.sin(u * 7) * 12 * k - u * 14 * k;
       f.b.forEach(function(bd){
-        var glide = Math.sin(t * .8 + bd.gl) > .55 ? .15 : 1, flap = Math.sin(t * bd.fr * 6.283 + bd.ph) * glide;
+        var g = Math.max(0, Math.min(1, (Math.sin(t * 1.3 + bd.gl) - .82) / .12)), flap = Math.sin(t * bd.fr * 6.283 + bd.ph) * (1 - g) + g * (.3 + .1 * Math.sin(t * 5 + bd.ph));
         drawBird(ctx, gx + bd.ox * dir * -1 + (bd.ox * 0), gy + bd.oy + Math.sin(t * 1.3 + bd.gl) * 1.5, bd.s, flap, .78);
       });
     });
