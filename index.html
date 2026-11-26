@@ -19,7 +19,7 @@
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html{background:#000}
+html{background:#000;overscroll-behavior-y:none;touch-action:none}
 body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased}
 .page{position:relative;height:100vh;height:100svh;min-height:520px;overflow:hidden;background:var(--bg)}
 
@@ -500,58 +500,133 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
 (function(){
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var scene = document.getElementById('scene'), act2 = document.getElementById('act2'), cv = document.getElementById('planes'), ctx = cv.getContext('2d');
-  var W = 0, H = 0, dpr = 1, flights = [], raf = 0, on = false, nextAt = 0;
-  function size(){ W = scene.clientWidth; H = scene.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  var W = 0, H = 0, dpr = 1, k = 1, raf = 0, on = false, cycleAt = 0, queue = [], planes = [], flocks = [], puffs = [];
+  /* soft white puff sprite for the contrails */
+  var spr = document.createElement('canvas'); spr.width = spr.height = 64;
+  (function(){ var c = spr.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })();
+  function size(){ W = scene.clientWidth; H = scene.clientHeight; k = Math.max(.7, Math.min(1.3, Math.min(W, H) / 720)); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   size(); window.addEventListener('resize', size);
   function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
-  function spawn(now, delay){
-    var ltr = Math.random() < .7, y0 = H * (.12 + Math.random() * .2), dy = -H * (.02 + Math.random() * .06);
-    flights.push({t: now + delay, dur: 15000 + Math.random() * 5000, ltr: ltr, y0: y0, dy: dy, pts: [], sc: Math.max(.7, Math.min(1.2, Math.min(W, H) / 700 + .45))});
+
+  /* a distant airliner: pos along a long, almost straight line; the contrail forms a little behind it */
+  function addPlane(now, ltr, y0){
+    planes.push({t: now, dur: 24000 + Math.random() * 4000, ltr: ltr, y0: y0, dy: -H * (.01 + Math.random() * .03), last: null, acc: 0});
+  }
+  function pPos(f, u){ var kx = f.ltr ? u : 1 - u; return {x: -40 + (W + 80) * kx, y: f.y0 + f.dy * u + Math.sin(u * 4 + f.y0) * 2}; }
+  function addFlock(now, ltr, yc){
+    var n = 7 + Math.floor(Math.random() * 5), b = [], i;
+    for(i = 0; i < n; i++){
+      var row = Math.ceil(i / 2), side = i % 2 ? 1 : -1;
+      b.push({ox: -row * (13 + Math.random() * 5) * k, oy: side * row * (8 + Math.random() * 5) * k + (Math.random() - .5) * 5, s: (5.2 + Math.random() * 2.6) * k, ph: Math.random() * 6.28, fr: 3.8 + Math.random() * 2.2, gl: Math.random() * 6.28});
+    }
+    flocks.push({t: now, dur: 17000 + Math.random() * 3000, ltr: ltr, yc: yc, b: b});
   }
   function jet(c, sc){
-    /* small airliner seen from below, far away */
     c.save(); c.scale(sc, sc);
-    c.fillStyle = '#eef2f3'; c.strokeStyle = 'rgba(70,95,110,.55)'; c.lineWidth = .5;
-    c.beginPath(); c.moveTo(9, 0); c.quadraticCurveTo(7, -1.5, 2, -1.5); c.lineTo(-8, -1); c.lineTo(-9, 0); c.lineTo(-8, 1); c.lineTo(2, 1.5); c.quadraticCurveTo(7, 1.5, 9, 0); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(2, -1.2); c.lineTo(-3.5, -9); c.lineTo(-5.5, -9); c.lineTo(-3, -1); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(2, 1.2); c.lineTo(-3.5, 9); c.lineTo(-5.5, 9); c.lineTo(-3, 1); c.closePath(); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-6.5, -.8); c.lineTo(-9, -3.6); c.lineTo(-10, -3.6); c.lineTo(-8.5, -.5); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(-6.5, .8); c.lineTo(-9, 3.6); c.lineTo(-10, 3.6); c.lineTo(-8.5, .5); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(238,243,245,.96)'; c.strokeStyle = 'rgba(60,85,100,.5)'; c.lineWidth = .45;
+    c.beginPath(); c.moveTo(9, 0); c.quadraticCurveTo(7, -1.3, 2, -1.3); c.lineTo(-8, -.9); c.lineTo(-9, 0); c.lineTo(-8, .9); c.lineTo(2, 1.3); c.quadraticCurveTo(7, 1.3, 9, 0); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(2, -1); c.lineTo(-3.5, -8); c.lineTo(-5.2, -8); c.lineTo(-3, -.9); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(2, 1); c.lineTo(-3.5, 8); c.lineTo(-5.2, 8); c.lineTo(-3, .9); c.closePath(); c.fill(); c.stroke();
+    c.fillRect(-9, -3, 1.6, 6);
     c.restore();
+  }
+  function drawBird(c, x, y, s, flap, a){
+    c.strokeStyle = 'rgba(26,40,50,' + a.toFixed(2) + ')'; c.lineWidth = Math.max(.9, s * .28); c.lineCap = 'round'; c.lineJoin = 'round';
+    var tip = -flap * s * .85;
+    c.beginPath(); c.moveTo(x - s, y + tip * .55); c.quadraticCurveTo(x - s * .5, y + tip - s * .1, x, y); c.quadraticCurveTo(x + s * .5, y + tip - s * .1, x + s, y + tip * .55); c.stroke();
   }
   function frame(now){
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    if(on && now >= nextAt){ spawn(now, 0); spawn(now, 5200 + Math.random() * 2500); nextAt = now + 21000; }
-    flights = flights.filter(function(f){ return now - f.t < f.dur + 9000; });
-    flights.forEach(function(f){
-      var u = (now - f.t) / f.dur;
-      if(u >= 0 && u <= 1){
-        var k = f.ltr ? u : 1 - u, x = -30 + (W + 60) * k, y = f.y0 + f.dy * u;
-        f.ang = Math.atan2(f.dy / (W + 60), f.ltr ? 1 : -1); f.x = x; f.y = y;
-        f.pts.push({x: x, y: y, t: now});
+    if(on && now >= cycleAt){
+      cycleAt = now + 38000;
+      queue = [{at: now, f: function(){ addPlane(now, Math.random() < .5, H * (.04 + Math.random() * .04)); }},
+               {at: now + 8500, f: function(){ addFlock(now + 8500, Math.random() < .5, H * (.23 + Math.random() * .07)); }},
+               {at: now + 17000, f: function(){ addPlane(now + 17000, Math.random() < .5, H * (.09 + Math.random() * .03)); }},
+               {at: now + 27000, f: function(){ addFlock(now + 27000, Math.random() < .5, H * (.25 + Math.random() * .06)); }}];
+    }
+    queue = queue.filter(function(q){ if(now >= q.at){ q.f(); return false; } return true; });
+
+    /* contrail puffs */
+    puffs = puffs.filter(function(q){ return now - q.t < 17000; });
+    puffs.forEach(function(q){
+      var age = (now - q.t) / 17000, fade = Math.min(1, (now - q.t) / 1800), a = .5 * Math.pow(1 - age, 1.7) * fade;
+      var y = q.y + age * 10 * k + Math.sin(q.x * .04 + age * 2.5 + q.ph) * age * 6 * k, r = (1.6 + age * 11) * k;
+      ctx.globalAlpha = a * .75; ctx.drawImage(spr, q.x - r * 1.4, y - r, r * 2.8, r * 2);
+      if(age < .5){
+        var sp = (.9 + age * 7) * k, r2 = (1.1 + age * 3) * k;
+        ctx.globalAlpha = .55 * (1 - age * 2) * fade;
+        ctx.drawImage(spr, q.x - r2, y - sp - r2, r2 * 2, r2 * 2); ctx.drawImage(spr, q.x - r2, y + sp - r2, r2 * 2, r2 * 2);
       }
-      while(f.pts.length && now - f.pts[0].t > 9000) f.pts.shift();
-      /* two thin engine trails that slowly spread and dissolve */
-      ctx.lineCap = 'round';
-      for(var i = 1; i < f.pts.length; i++){
-        var a = f.pts[i - 1], b = f.pts[i], age = (now - b.t) / 9000, al = Math.max(0, .62 * (1 - age) * Math.min(1, (now - b.t) / 400 + .3));
-        var sp = .7 + age * 7;
-        ctx.strokeStyle = 'rgba(255,255,255,' + al.toFixed(3) + ')'; ctx.lineWidth = .9 + age * 2.2;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y - sp); ctx.lineTo(b.x, b.y - sp); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(a.x, a.y + sp); ctx.lineTo(b.x, b.y + sp); ctx.stroke();
-        ctx.strokeStyle = 'rgba(255,255,255,' + (al * .35).toFixed(3) + ')'; ctx.lineWidth = 2 + age * 12;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-      if(u >= 0 && u <= 1){ ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.ang); jet(ctx, f.sc * .9); ctx.restore(); }
     });
-    if(on || flights.length) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, W, H); }
+    ctx.globalAlpha = 1;
+
+    planes = planes.filter(function(f){ return now - f.t < f.dur; });
+    planes.forEach(function(f){
+      var u = (now - f.t) / f.dur, pos = pPos(f, u), lag = pPos(f, Math.max(0, u - 1100 / f.dur));
+      if(f.last){
+        var dx = lag.x - f.last.x, dy = lag.y - f.last.y, d = Math.hypot(dx, dy), st = 1.4 * k;
+        for(var m = st; m <= d; m += st){ var w = m / d; puffs.push({x: f.last.x + dx * w, y: f.last.y + dy * w, t: now, ph: Math.random() * 6.28}); }
+        if(d >= st) f.last = lag;
+      } else f.last = lag;
+      var nx = pPos(f, Math.min(1, u + .01)), ang = Math.atan2(nx.y - pos.y, nx.x - pos.x);
+      ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(ang); jet(ctx, .5 * k); ctx.restore();
+    });
+
+    flocks = flocks.filter(function(f){ return now - f.t < f.dur; });
+    flocks.forEach(function(f){
+      var u = (now - f.t) / f.dur, t = now / 1000, dir = f.ltr ? 1 : -1;
+      var gx = f.ltr ? -90 + (W + 180) * u : W + 90 - (W + 180) * u, gy = f.yc + Math.sin(u * 7) * 12 * k - u * 14 * k;
+      f.b.forEach(function(bd){
+        var glide = Math.sin(t * .8 + bd.gl) > .55 ? .15 : 1, flap = Math.sin(t * bd.fr * 6.283 + bd.ph) * glide;
+        drawBird(ctx, gx + bd.ox * dir * -1 + (bd.ox * 0), gy + bd.oy + Math.sin(t * 1.3 + bd.gl) * 1.5, bd.s, flap, .78);
+      });
+    });
+    if(on || planes.length || flocks.length || puffs.length || queue.length) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, W, H); }
   }
   function check(){
     var now = progress() >= .985 && !reduce;
-    if(now && !on){ on = true; nextAt = performance.now() + 700; if(!raf) raf = requestAnimationFrame(frame); }
-    if(!now && on){ on = false; flights = []; }
+    if(now && !on){ on = true; cycleAt = performance.now() + 500; if(!raf) raf = requestAnimationFrame(frame); }
+    if(!now && on){ on = false; queue = []; planes = []; flocks = []; puffs = []; }
   }
   window.addEventListener('scroll', check, {passive: true}); check();
+})();
+</script>
+<script>
+/* paging: one swipe / wheel / key press moves exactly one page, however hard it is flicked */
+(function(){
+  var act2 = document.getElementById('act2'), anim = null, lastW = 0, ty = null, tt = 0;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stops(){ var vh = document.getElementById('scene').clientHeight, t = act2.offsetTop; return [0, t, t + act2.offsetHeight - vh]; }
+  function cur(){ var st = stops(), y = window.scrollY, bi = 0, i; for(i = 1; i < st.length; i++) if(Math.abs(st[i] - y) < Math.abs(st[bi] - y)) bi = i; return bi; }
+  function go(i, instant){
+    var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i];
+    if(anim) cancelAnimationFrame(anim.raf);
+    if(instant || reduce || Math.abs(to - from) < 2){ window.scrollTo(0, to); anim = null; return; }
+    var dur = Math.abs(to - from) > st[1] * 1.2 ? 1900 : 1100, t0 = performance.now(); anim = {i: i};
+    (function step(now){
+      var u = Math.min(1, (now - t0) / dur), e = u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+      window.scrollTo(0, from + (to - from) * e);
+      if(u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; lastW = performance.now(); }
+    })(t0);
+  }
+  function step(dir){ if(anim) return; go(cur() + dir); }
+  window.addEventListener('wheel', function(e){
+    e.preventDefault(); var now = performance.now();
+    if(anim){ lastW = now; return; }
+    if(now - lastW < 140){ lastW = now; return; }
+    lastW = now; if(Math.abs(e.deltaY) > 3) step(e.deltaY > 0 ? 1 : -1);
+  }, {passive: false});
+  window.addEventListener('touchstart', function(e){ ty = e.touches[0].clientY; tt = performance.now(); }, {passive: true});
+  window.addEventListener('touchend', function(e){
+    if(ty == null) return; var dy = ty - e.changedTouches[0].clientY, dt = performance.now() - tt; ty = null;
+    if(Math.abs(dy) > 38 || (Math.abs(dy) > 16 && dt < 250)) step(dy > 0 ? 1 : -1);
+  }, {passive: true});
+  window.addEventListener('keydown', function(e){
+    var k = e.key, d = (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
+    if(k === 'Home'){ e.preventDefault(); go(0); } else if(k === 'End'){ e.preventDefault(); go(2); } else if(d){ e.preventDefault(); step(d); }
+  });
+  window.addEventListener('resize', function(){ if(!anim) go(cur(), true); });
+  window.addEventListener('load', function(){ go(cur(), true); });
 })();
 </script>
 
