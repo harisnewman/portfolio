@@ -662,8 +662,8 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   var imgs = document.querySelectorAll('.pic img'), wall = document.getElementById('wall'), w1 = document.getElementById('w1'), w2 = document.getElementById('w2');
   var W = 0, H = 0, dpr = 1, k = 1, S = 1, PY = .18, pan = .7, raf = 0, on = false, B = null, last = 0, panShown = -1;
   /* spots on the 1254px illustration */
-  var FLOWERS = [[1077,509],[1128,486],[1146,544],[1103,589],[1183,600],[1003,556],[1031,572],[994,635]], SHOULDER = [[945,420]], KNEE = [[402,640]];
-  var PAN = {flower: .7, shoulder: .64, knee: .5};
+  var FLOWERS = [[1077,509],[1128,486],[1146,544],[1103,589],[1183,600],[1003,556],[1031,572],[994,635]], SHOULDER = [[945,420]], KNEE = [[402,640],[603,533]];
+  var PAN = {flower: .7, shoulder: .7, knee: .7};
   function size(){
     W = scene.clientWidth; H = scene.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1); k = Math.max(.75, Math.min(1.25, Math.min(W, H) / 760));
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -707,7 +707,10 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     var to;
     if(kind === 'wander'){ to = [(rnd(.15, .85) * W - map([0, 0]).x) / S, (rnd(.12, .5) * H - map([0, 0]).y) / S]; }
     else {
-      var list = kind === 'flower' ? FLOWERS : kind === 'shoulder' ? SHOULDER : KNEE; to = pick(list);
+      var list = (kind === 'flower' ? FLOWERS : kind === 'shoulder' ? SHOULDER : KNEE).filter(function(q){ var m = map(q); return m.x > 18 && m.x < W - 18 && m.y > 18 && m.y < H - 18; });
+      if(kind === 'knee') list = list.slice(0, 1);
+      if(!list.length){ kind = 'flower'; list = FLOWERS.filter(function(q){ var m = map(q); return m.x > 18 && m.x < W - 18; }); }
+      to = pick(list);
       if(kind === 'flower' && B.kind === 'flower'){ var t = 0; while(Math.hypot(to[0] - B.x, to[1] - B.y) * S < 40 * k && t++ < 8) to = pick(list); }
       B.panT = PAN[kind];
     }
@@ -779,6 +782,73 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     if(!now && on){ on = false; pan = .7; applyPan(); }
   }
   window.addEventListener('scroll', check, {passive: true}); check();
+})();
+</script>
+
+<script>
+/* a light breeze: hair and flowers sway (WebGL warp of the illustration, same warp for the cut-out layer in front) */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene = document.getElementById('scene'), act2 = document.getElementById('act2'), pics = document.querySelectorAll('.pic');
+  if(reduce) return;
+  var VS = 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
+  var FS = 'precision highp float;uniform sampler2D tex;uniform vec2 size;uniform float dpr,S,t;uniform vec2 off;' +
+    'void main(){' +
+    ' vec2 p=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)/dpr; vec2 im=(p-off)/S;' +
+    ' float gust=.55*sin(t*1.1)+.3*sin(t*2.3+1.7)+.15*sin(t*4.1+.4); float g=.55+.45*gust; vec2 d=vec2(0.);' +
+    ' vec2 a=(im-vec2(800.,238.))/vec2(125.,88.); float wh=(1.-smoothstep(.5,1.,length(a)))*smoothstep(312.,205.,im.y);' +
+    ' d.x+=4.6*wh*(g+.25*sin(im.x*.06+t*3.1)); d.y+=1.5*wh*sin(im.x*.08-t*2.4);' +
+    ' vec2 b=(im-vec2(1120.,548.))/vec2(165.,108.); float wf=(1.-smoothstep(.5,1.,length(b)))*smoothstep(668.,505.,im.y); float ph=im.x*.045+im.y*.02;' +
+    ' d.x+=7.5*wf*(g*.8+.45*sin(t*2.2+ph)); d.y+=2.4*wf*sin(t*2.9+ph*1.3);' +
+    ' gl_FragColor=texture2D(tex,clamp((im-d)/1254.,0.,1.));}';
+  var layers = [], raf = 0, on = false, W = 0, H = 0, dpr = 1, S = 1, OX = 0, OY = 0;
+  function sh(gl, type, src){ var o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return gl.getShaderParameter(o, gl.COMPILE_STATUS) ? o : null; }
+  function setup(pic){
+    var img = pic.querySelector('img'), cv = document.createElement('canvas');
+    cv.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;display:block'; cv.setAttribute('aria-hidden', 'true');
+    var gl = cv.getContext('webgl', {premultipliedAlpha: true, alpha: true, antialias: false}); if(!gl) return;
+    var vs = sh(gl, gl.VERTEX_SHADER, VS), fs = sh(gl, gl.FRAGMENT_SHADER, FS); if(!vs || !fs) return;
+    var pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr); if(!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
+    gl.useProgram(pr);
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    var loc = gl.getAttribLocation(pr, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    var tex = gl.createTexture(), L = {pic: pic, img: img, cv: cv, gl: gl, pr: pr, ready: false, u: {}};
+    ['size','dpr','S','t','off','tex'].forEach(function(n){ L.u[n] = gl.getUniformLocation(pr, n); });
+    function upload(){
+      try{
+        gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.uniform1i(L.u.tex, 0); L.ready = true; pic.insertBefore(cv, img.nextSibling); resize();
+      }catch(e){}
+    }
+    if(img.complete && img.naturalWidth) upload(); else img.addEventListener('load', upload);
+    layers.push(L);
+  }
+  function resize(){
+    W = scene.clientWidth; H = scene.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1);
+    S = Math.max(W, H) / 1254; var py = W > H ? .3 : .18, px = .7;
+    var ox = (W - 1254 * S) * px, oy = (H - 1254 * S) * py; OX = ox; OY = oy;
+    layers.forEach(function(L){ L.cv.width = Math.round(W * dpr); L.cv.height = Math.round(H * dpr); });
+  }
+  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
+  function frame(now){
+    layers.forEach(function(L){
+      if(!L.ready) return; var gl = L.gl;
+      gl.viewport(0, 0, L.cv.width, L.cv.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.uniform2f(L.u.size, L.cv.width, L.cv.height); gl.uniform1f(L.u.dpr, dpr); gl.uniform1f(L.u.S, S); gl.uniform2f(L.u.off, OX, OY); gl.uniform1f(L.u.t, now / 1000);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      if(L.img.style.visibility !== 'hidden') L.img.style.visibility = 'hidden';
+    });
+    if(on) raf = requestAnimationFrame(frame); else raf = 0;
+  }
+  function check(){
+    var now = progress() >= .25;
+    if(now && !on){ on = true; if(!raf) raf = requestAnimationFrame(frame); }
+    if(!now && on){ on = false; }
+  }
+  pics.forEach(setup); resize(); window.addEventListener('resize', resize); window.addEventListener('scroll', check, {passive: true}); check();
 })();
 </script>
 
