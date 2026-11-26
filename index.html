@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hossein Hosseini</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Rubik+Spray+Paint&display=swap">
 <style>
 /* Layout: one full-screen page. Portrait photo centered on black (fades into the page on wide screens, fills the screen on phones). Name top-left, Persian bio bottom-right. */
 @font-face{font-family:'Vazir';src:url('fonts/Vazir-Light.woff2') format('woff2');font-weight:300;font-display:swap}
@@ -61,6 +61,14 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
 .pic{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;transform:translateY(110%);will-change:transform;-webkit-mask-image:linear-gradient(transparent 0,#000 36px);mask-image:linear-gradient(transparent 0,#000 36px)}
 .pic.fg{z-index:3}
 .pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:70% 18%;max-width:none}
+.pic img{object-position:70% 18%}
+@media (min-aspect-ratio:1/1){.pic img{object-position:70% 30%}}
+.bfly{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
+.wallwrap{position:absolute;inset:0;z-index:4;pointer-events:none;will-change:transform}
+.wall{position:absolute;display:block;text-decoration:none;color:#f6efe0;font-family:'Rubik Spray Paint','Permanent Marker',cursive;line-height:1.02;white-space:nowrap;text-align:center;transform-origin:0 0;transform:rotate(-2.2deg);filter:url(#spray);opacity:.93;pointer-events:auto;-webkit-tap-highlight-color:transparent;text-shadow:0 0 1px rgba(246,239,224,.7)}
+.wall span{display:table;margin:0 auto;position:relative;white-space:nowrap}
+.wall i{position:absolute;top:86%;width:.05em;border-radius:3px;background:#f6efe0}
+.wall:focus-visible{outline:2px solid #fff;outline-offset:6px}
 .planes{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}
 .tided .node{pointer-events:none}
 .tided .tiltbtn{opacity:0;pointer-events:none}
@@ -122,6 +130,9 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
   <canvas class="planes" id="planes" aria-hidden="true"></canvas>
   <div class="pic fg" id="picfg"><img src="img/page3_fg.webp" width="1254" height="1254" alt="" aria-hidden="true"></div>
+  <canvas class="bfly" id="bfly" aria-hidden="true"></canvas>
+  <div class="wallwrap" id="wallwrap"><a class="wall" id="wall" href="https://instagram.com/hosseinhosseinidotir" target="_blank" rel="noopener" aria-label="Follow Hossein on Instagram"><span class="w1" id="w1">follow me<i style="left:13%;height:.3em"></i><i style="left:48%;height:.16em"></i><i style="left:84%;height:.38em"></i></span><span class="w2" id="w2">@hosseinhosseinidotir</span></a></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="spray" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.2"/><feGaussianBlur stdDeviation=".35"/></filter></svg>
   <div id="labels"></div>
   <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="st">
     <div class="sh" id="sh">
@@ -412,7 +423,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   var started = false, t0 = 0, visible = false, running = false;
 
   var act2 = document.getElementById('act2'), tp = document.getElementById('tp'), tideP = 0;
-  var pic = document.getElementById('pic'), picfg = document.getElementById('picfg');
+  var pic = document.getElementById('pic'), picfg = document.getElementById('picfg'), wallwrap = document.getElementById('wallwrap');
   function drawTide(now){
     var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight);
     tideP = clamp((-r.top / range - .3) / .68, 0, 1);
@@ -426,7 +437,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     }
     tp.setAttribute('d', d + 'L' + (W + 20) + ' ' + (H + 30) + 'Z');
     var tf = ep <= 0 ? '' : 'translateY(' + Math.max(0, (H + 70) * (1 - ep)).toFixed(1) + 'px)';
-    pic.style.transform = tf; picfg.style.transform = tf;
+    pic.style.transform = tf; picfg.style.transform = tf; wallwrap.style.transform = tf;
   }
   window.addEventListener('scroll', function(){ drawTide(performance.now()); }, {passive: true});
 
@@ -640,6 +651,115 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   });
   window.addEventListener('resize', function(){ if(!anim && !drag) go(near(window.scrollY), true); });
   window.addEventListener('load', function(){ go(near(window.scrollY), true); });
+})();
+</script>
+
+<script>
+/* page three extras: a butterfly that wanders between the flowers, the shoulder and the hand, and the wall graffiti */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene = document.getElementById('scene'), act2 = document.getElementById('act2'), cv = document.getElementById('bfly'), ctx = cv.getContext('2d');
+  var wall = document.getElementById('wall'), w1 = document.getElementById('w1'), w2 = document.getElementById('w2');
+  var W = 0, H = 0, dpr = 1, k = 1, S = 1, OX = 0, OY = 0, raf = 0, on = false, B = null, last = 0;
+  /* spots on the 1254px illustration */
+  var FLOWERS = [[1077,509],[1128,486],[1146,544],[1103,589],[1183,600],[1003,556],[1031,572],[994,635]], SHOULDER = [[945,420]], HAND = [[920,892]];
+  function size(){
+    W = scene.clientWidth; H = scene.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1); k = Math.max(.75, Math.min(1.25, Math.min(W, H) / 760));
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    S = Math.max(W, H) / 1254; var py = W > H ? .3 : .18; OX = (W - 1254 * S) * .7; OY = (H - 1254 * S) * py;
+    layoutWall();
+  }
+  function map(p){ return {x: OX + p[0] * S, y: OY + p[1] * S}; }
+  function ok(q){ return q.x > 16 && q.x < W - 16 && q.y > 16 && q.y < H - 16; }
+  function spots(list){ return list.map(map).filter(ok); }
+  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
+
+  /* ---- wall graffiti ---- */
+  function fit(el, target){ el.style.fontSize = '100px'; var w = el.getBoundingClientRect().width / (parseFloat(getComputedStyle(wall).getPropertyValue('--sc')) || 1) ; el.style.fontSize = (100 * target / Math.max(1, el.offsetWidth)) + 'px'; }
+  function layoutWall(){
+    var pt = map([640, 988]), tw = 345 * S;
+    wall.style.left = pt.x.toFixed(1) + 'px'; wall.style.top = pt.y.toFixed(1) + 'px'; wall.style.width = tw.toFixed(1) + 'px';
+    fit(w1, tw); fit(w2, tw); w2.style.marginTop = (tw * .03).toFixed(1) + 'px';
+  }
+  size(); window.addEventListener('resize', size);
+  if(document.fonts && document.fonts.load) document.fonts.load('100px "Rubik Spray Paint"').then(layoutWall, function(){});
+  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){
+    if(!c || !c.instagram) return; var g = c.instagram;
+    if(g.url && /^https:\/\//.test(g.url)) wall.href = g.url;
+    if(g.text) w1.firstChild.nodeValue = g.text; if(g.handle) w2.textContent = g.handle; layoutWall();
+  }).catch(function(){}); }catch(e){}
+
+  /* ---- butterfly ---- */
+  function rnd(a, b){ return a + Math.random() * (b - a); }
+  function pick(list){ return list[Math.floor(Math.random() * list.length)]; }
+  function newB(){
+    var left = Math.random() < .5;
+    return {x: left ? -30 : W + 30, y: rnd(.2, .5) * H, mode: 'idle', ang: left ? 0 : Math.PI, ph: 0, open: 1, plan: ['flower', 'shoulder', 'hand'], at: '', t0: 0, dur: 0, perchT: 0, kind: ''};
+  }
+  function choose(){
+    var kind, plan = B.plan;
+    if(plan.length) kind = plan.shift();
+    else { var r = Math.random(); kind = r < .16 ? 'wander' : r < .5 ? 'flower' : r < .75 ? 'shoulder' : 'hand'; if(kind === B.kind && kind !== 'flower') kind = 'flower'; }
+    var list = kind === 'flower' ? spots(FLOWERS) : kind === 'shoulder' ? spots(SHOULDER) : kind === 'hand' ? spots(HAND) : [];
+    if(kind !== 'wander' && !list.length){ list = spots(FLOWERS); kind = 'flower'; }
+    var to = kind === 'wander' ? {x: rnd(.12, .88) * W, y: rnd(.12, .55) * H} : pick(list);
+    if(kind === 'flower' && B.kind === 'flower' && list.length > 1){ var tries = 0; while(Math.hypot(to.x - B.x, to.y - B.y) < 30 * k && tries++ < 8) to = pick(list); }
+    var from = {x: B.x, y: B.y}, dx = to.x - from.x, dy = to.y - from.y, d = Math.hypot(dx, dy) || 1, nx = -dy / d, ny = dx / d, bend = rnd(-.35, .35) * d + (d < 80 * k ? rnd(-30, 30) : 0);
+    B.p0 = from; B.p3 = to; B.p1 = {x: from.x + dx * .3 + nx * bend, y: from.y + dy * .3 + ny * bend - rnd(0, 30) * k}; B.p2 = {x: from.x + dx * .7 + nx * bend * .6, y: from.y + dy * .7 + ny * bend * .6 - rnd(0, 20) * k};
+    B.mode = 'fly'; B.kind = kind; B.t0 = performance.now(); B.dur = Math.max(1700, Math.min(5200, d / (80 * k) * 1000 * rnd(.85, 1.25))); B.wob = rnd(0, 6.28);
+  }
+  function bez(u){ var v = 1 - u, a = v * v * v, b = 3 * v * v * u, c = 3 * v * u * u, e = u * u * u; return {x: a * B.p0.x + b * B.p1.x + c * B.p2.x + e * B.p3.x, y: a * B.p0.y + b * B.p1.y + c * B.p2.y + e * B.p3.y}; }
+  function wing(c, u, open){
+    c.beginPath(); c.moveTo(0, -.4 * u); c.bezierCurveTo(.4 * u, -2.1 * u, 2.1 * u, -1.9 * u, 2 * u, -.5 * u); c.bezierCurveTo(1.8 * u, .3 * u, .6 * u, .4 * u, 0, 0); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(1.4 * u, .1 * u, 1.8 * u, 1.5 * u, .9 * u, 1.7 * u); c.bezierCurveTo(.3 * u, 1.8 * u, 0, .9 * u, 0, 0); c.closePath(); c.fill(); c.stroke();
+    c.save(); c.fillStyle = 'rgba(42,33,26,.78)'; c.beginPath(); c.ellipse(1.55 * u, -1.35 * u, .5 * u, .32 * u, -.7, 0, 6.2832); c.fill(); c.restore();
+  }
+  function draw(){
+    var u = 8 * k; ctx.save(); ctx.translate(B.x, B.y); ctx.rotate(B.ang + Math.PI / 2);
+    ctx.shadowColor = 'rgba(20,30,40,.28)'; ctx.shadowBlur = 4 * k; ctx.shadowOffsetY = 2 * k;
+    ctx.fillStyle = '#f8f2e1'; ctx.strokeStyle = 'rgba(42,33,26,.85)'; ctx.lineWidth = .8 * k; ctx.lineJoin = 'round';
+    var o = Math.max(.12, B.open);
+    ctx.save(); ctx.scale(o, 1); wing(ctx, u); ctx.restore();
+    ctx.save(); ctx.scale(-o, 1); wing(ctx, u); ctx.restore();
+    ctx.shadowColor = 'transparent'; ctx.fillStyle = '#2a211a';
+    ctx.beginPath(); ctx.ellipse(0, .2 * u, .22 * u, 1.05 * u, 0, 0, 6.2832); ctx.fill();
+    ctx.strokeStyle = '#2a211a'; ctx.lineWidth = .6 * k; ctx.beginPath(); ctx.moveTo(-.05 * u, -.8 * u); ctx.quadraticCurveTo(-.5 * u, -1.5 * u, -.8 * u, -1.7 * u); ctx.moveTo(.05 * u, -.8 * u); ctx.quadraticCurveTo(.5 * u, -1.5 * u, .8 * u, -1.7 * u); ctx.stroke();
+    ctx.restore();
+  }
+  function frame(now){
+    var dt = Math.min(60, now - last) / 1000; last = now;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    if(!B) B = newB();
+    if(B.mode === 'idle'){ choose(); }
+    if(B.mode === 'fly'){
+      var u = Math.min(1, (now - B.t0) / B.dur), e = u < .15 ? u * u / .3 : u > .85 ? 1 - (1 - u) * (1 - u) / .3 * .5 - 0 : u; 
+      e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; e = .35 * u + .65 * e;
+      var p = bez(e), q = bez(Math.min(1, e + .02)), wob = Math.sin(u * 17 + B.wob) * 5 * k * Math.sin(Math.PI * u), bob = Math.sin(u * 31 + B.wob) * 2.5 * k;
+      var hx = q.x - p.x, hy = q.y - p.y, tgt = Math.atan2(hy, hx || .001);
+      var da = tgt - B.ang; da = Math.atan2(Math.sin(da), Math.cos(da)); B.ang += da * Math.min(1, dt * 6);
+      B.x = p.x + Math.cos(B.ang + Math.PI / 2) * wob; B.y = p.y + Math.sin(B.ang + Math.PI / 2) * wob + bob;
+      B.ph += dt * 6.283 * 7.5; B.open = .2 + .8 * Math.abs(Math.cos(B.ph));
+      if(u >= 1){
+        B.x = B.p3.x; B.y = B.p3.y;
+        if(B.kind === 'wander') B.mode = 'idle';
+        else { B.mode = 'perch'; B.t0 = now; B.dur = rnd(3000, 6500); B.pa = B.kind === 'flower' ? -Math.PI / 2 + rnd(-.5, .5) : B.kind === 'shoulder' ? -Math.PI / 2 - .5 : -Math.PI / 2 + .3; }
+      }
+    } else if(B.mode === 'perch'){
+      var da2 = B.pa - B.ang; da2 = Math.atan2(Math.sin(da2), Math.cos(da2)); B.ang += da2 * Math.min(1, dt * 4);
+      var tt = (now - B.t0) / 1000, flutter = (tt % 2.8) > 2.4 ? Math.abs(Math.cos(now / 40)) : 0;
+      B.open = .35 + .65 * Math.pow((Math.sin(tt * 1.5) + 1) / 2, 1.4); if(flutter) B.open = .25 + .75 * flutter;
+      if(B.kind === 'flower') B.y += Math.sin(now / 700) * .05;
+      if(now - B.t0 > B.dur){ B.mode = 'idle'; }
+    }
+    draw();
+    if(on) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, W, H); }
+  }
+  function check(){
+    var now = progress() >= .97 && !reduce;
+    if(now && !on){ on = true; B = null; last = performance.now(); if(!raf) raf = requestAnimationFrame(frame); }
+    if(!now && on){ on = false; }
+  }
+  window.addEventListener('scroll', check, {passive: true}); check();
 })();
 </script>
 
