@@ -82,7 +82,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .cr-again:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .loop{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;display:block}
 .bfly{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
-.wallwrap{position:absolute;inset:0;z-index:4;pointer-events:none;will-change:transform;mix-blend-mode:multiply}
+.wallwrap{transform:translateY(120%);position:absolute;inset:0;z-index:4;pointer-events:none;will-change:transform;mix-blend-mode:multiply}
 .wall{position:absolute;display:block;text-decoration:none;color:#17120e;font-family:'Rubik Spray Paint','Permanent Marker',cursive;line-height:1.02;white-space:nowrap;text-align:center;transform-origin:0 0;transform:skewY(-5.6deg);filter:url(#spray);opacity:.92;pointer-events:auto;-webkit-tap-highlight-color:transparent}
 .wall span{display:table;margin:0 auto;position:relative;white-space:nowrap}
 .wall i{position:absolute;top:86%;width:.05em;border-radius:3px;background:currentColor}
@@ -114,7 +114,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .tiltbtn{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left,0px));bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 50px));padding:8px 14px;border-radius:999px;border:1px solid rgba(58,42,22,.5);background:rgba(240,228,205,.55);color:#3a2a16;font:300 13px var(--fa);cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){.photo{animation:none}.grain{animation:none}.cue::after{animation:none}}
-#wallwrap,.wallwrap,#credits{display:none!important}
+#credits{display:none!important}
 </style>
 
 </head>
@@ -462,7 +462,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     }
     tp.setAttribute('d', d + 'L' + (W + 20) + ' ' + (H + 30) + 'Z');
     var tf = ep <= 0 ? '' : 'translateY(' + Math.max(0, (H + 70) * (1 - ep)).toFixed(1) + 'px)';
-    pic.style.transform = tf; picfg.style.transform = tf; wallwrap.style.transform = tf;
+    pic.style.transform = tf; picfg.style.transform = tf; wallwrap.style.transform = tf || 'translateY(120%)';
   }
   window.addEventListener('scroll', function(){ drawTide(performance.now()); }, {passive: true});
 
