@@ -114,6 +114,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .tiltbtn{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left,0px));bottom:max(64px,calc(env(safe-area-inset-bottom,0px) + 50px));padding:8px 14px;border-radius:999px;border:1px solid rgba(58,42,22,.5);background:rgba(240,228,205,.55);color:#3a2a16;font:300 13px var(--fa);cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){.photo{animation:none}.grain{animation:none}.cue::after{animation:none}}
+#wallwrap,.wallwrap,#credits{display:none!important}
 </style>
 
 </head>
@@ -994,7 +995,10 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     }
     if(q > .45) raf = requestAnimationFrame(frame); else { raf = 0; sx.clearRect(0, 0, W, H); fx.clearRect(0, 0, W, H); }
   }
-  function onScroll(){ q = qNow(); apply(); }
+  var auto = 0;
+  function onScroll(){ q = qNow(); apply();
+    if(q > .97 && !auto && window.__loopToTop){ auto = setTimeout(function(){ if(qNow() > .97) window.__loopToTop(); setTimeout(function(){ auto = 0; }, 6000); }, 1300); }
+  }
   size(); window.addEventListener('resize', size); window.addEventListener('scroll', onScroll, {passive: true}); onScroll();
   if(reduce){ /* no animated sky: jump the final look in without drifting stars */ }
 })();
