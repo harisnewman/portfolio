@@ -39,5 +39,27 @@
     "text": "follow me",
     "handle": "@hosseinhosseini.ir",
     "url": "https://instagram.com/hosseinhosseini.ir"
+  },
+  "credits": {
+    "title": "Hossein Hosseini",
+    "thanks": "ممنون که تا اینجا آمدی",
+    "again": "از اول",
+    "rows": [
+      {
+        "role": "Instagram",
+        "text": "@hosseinhosseini.ir",
+        "url": "https://instagram.com/hosseinhosseini.ir"
+      },
+      {
+        "role": "Email",
+        "text": "hello@example.com",
+        "url": "mailto:hello@example.com"
+      },
+      {
+        "role": "GitHub",
+        "text": "github.com/harisnewman",
+        "url": "https://github.com/harisnewman"
+      }
+    ]
   }
 }

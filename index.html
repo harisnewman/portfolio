@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hossein Hosseini</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Rubik+Spray+Paint&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Rubik+Spray+Paint&display=swap">
 <style>
 /* Layout: one full-screen page. Portrait photo centered on black (fades into the page on wide screens, fills the screen on phones). Name top-left, Persian bio bottom-right. */
 @font-face{font-family:'Vazir';src:url('fonts/Vazir-Light.woff2') format('woff2');font-weight:300;font-display:swap}
@@ -55,7 +56,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
 @keyframes cue{to{top:100%}}
 
 /* page two: the black drips down, lands, and a graph of project circles grows out of it */
-.act2{position:relative;height:270vh;height:270svh}
+.act2{position:relative;height:370vh;height:370svh}
 .scene{position:sticky;top:0;height:100vh;height:100svh;min-height:520px;overflow:hidden;color:#111;background:#b98f5f}
 .scene svg.tide{z-index:2;pointer-events:none;mix-blend-mode:normal}
 .pic{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none;transform:translateY(110%);will-change:transform;-webkit-mask-image:linear-gradient(transparent 0,#000 36px);mask-image:linear-gradient(transparent 0,#000 36px)}
@@ -64,6 +65,22 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
 .pic img{object-position:70% 18%}
 @media (min-aspect-ratio:1/1){.pic img{object-position:70% 30%}}
 .wind{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
+.skytint{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:0}
+.stars{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;display:block}
+.veil{position:absolute;inset:0;z-index:3;pointer-events:none;display:none;mix-blend-mode:multiply;background:#fff}
+.ff{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
+.credits{position:absolute;z-index:5;left:0;right:0;top:50%;text-align:center;color:#f6efe0;opacity:0;pointer-events:none;padding:0 24px;will-change:transform,opacity}
+.credits.on{pointer-events:auto}
+.credits::before{content:"";position:absolute;left:50%;top:50%;width:140%;height:150%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(4,7,20,.62),rgba(4,7,20,0));z-index:-1}
+.cr-name{margin:0 0 10px;font:900 clamp(34px,10vw,64px)/1.05 'Playfair Display','Vazir',serif;letter-spacing:-.02em}
+.cr-thanks{margin:0 0 30px;font:300 15px/2 var(--fa);opacity:.85}
+.cr-row{display:block;margin:0 auto 18px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.cr-role{display:block;font:300 12px/1.6 'Vazir','Inter',sans-serif;opacity:.65;letter-spacing:.04em}
+.cr-val{display:inline-block;font:400 clamp(17px,4.6vw,22px)/1.5 'Inter','Vazir',sans-serif;border-bottom:1px solid rgba(246,239,224,.45);padding-bottom:2px}
+a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
+.cr-again{margin-top:22px;background:none;border:0;color:#f6efe0;font:300 14px var(--fa);opacity:.75;padding:10px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cr-again:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.loop{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none;display:block}
 .bfly{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
 .wallwrap{position:absolute;inset:0;z-index:4;pointer-events:none;will-change:transform;mix-blend-mode:multiply}
 .wall{position:absolute;display:block;text-decoration:none;color:#17120e;font-family:'Rubik Spray Paint','Permanent Marker',cursive;line-height:1.02;white-space:nowrap;text-align:center;transform-origin:0 0;transform:skewY(-5.6deg);filter:url(#spray);opacity:.92;pointer-events:auto;-webkit-tap-highlight-color:transparent}
@@ -129,10 +146,15 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   </svg>
   <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#62acb4"/></svg>
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
+  <div class="skytint" id="skytint" aria-hidden="true"></div>
+  <canvas class="stars" id="stars" aria-hidden="true"></canvas>
   <canvas class="planes" id="planes" aria-hidden="true"></canvas>
   <div class="pic fg" id="picfg"><img src="img/page3_fg.webp" width="1254" height="1254" alt="" aria-hidden="true"></div>
+  <div class="veil" id="veil" aria-hidden="true"></div>
   <canvas class="wind" id="wind" aria-hidden="true"></canvas>
   <canvas class="bfly" id="bfly" aria-hidden="true"></canvas>
+  <canvas class="ff" id="ff" aria-hidden="true"></canvas>
+  <div class="credits" id="credits"><h3 class="cr-name" id="crname">Hossein Hosseini</h3><p class="cr-thanks" id="crthanks" lang="fa" dir="rtl">ممنون که تا اینجا آمدی</p><div id="crrows"></div><button class="cr-again" id="again" type="button" lang="fa">از اول</button></div>
   <div class="wallwrap" id="wallwrap"><a class="wall" id="wall" href="https://instagram.com/hosseinhosseini.ir" target="_blank" rel="noopener" aria-label="Follow Hossein on Instagram"><span class="w1" id="w1">follow me<i style="left:13%;height:.3em"></i><i style="left:48%;height:.16em"></i><i style="left:84%;height:.38em"></i></span><span class="w2" id="w2">@hosseinhosseini.ir</span></a></div>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="spray" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="1" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -6 4.9" result="m"/><feComposite in="d" in2="m" operator="in" result="e"/><feGaussianBlur in="e" stdDeviation=".3"/></filter></svg>
   <div id="labels"></div>
@@ -427,7 +449,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   var act2 = document.getElementById('act2'), tp = document.getElementById('tp'), tideP = 0;
   var pic = document.getElementById('pic'), picfg = document.getElementById('picfg'), wallwrap = document.getElementById('wallwrap');
   function drawTide(now){
-    var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight);
+    var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - 2 * scene.clientHeight);
     tideP = clamp((-r.top / range - .3) / .68, 0, 1);
     scene.classList.toggle('tided', tideP > .04);
     if(H <= 0) return;
@@ -519,7 +541,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   (function(){ var c = spr.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); })();
   function size(){ W = scene.clientWidth; H = scene.clientHeight; k = Math.max(.7, Math.min(1.3, Math.min(W, H) / 720)); dpr = Math.min(2, window.devicePixelRatio || 1); cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   size(); window.addEventListener('resize', size);
-  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
+  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - 2 * scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
 
   /* a distant airliner: pos along a long, almost straight line; the contrail forms a little behind it */
   function addPlane(now, ltr, y0, pre){
@@ -606,52 +628,86 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
 })();
 </script>
 <script>
-/* paging: the page follows the finger, then one swipe / wheel / key moves exactly one page */
+/* paging: the page follows the finger, then one swipe / wheel / key moves exactly one page. Past the last page the ink closes the loop back to page one. */
 (function(){
-  var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), anim = null, lastW = 0, drag = null;
+  var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), anim = null, lastW = 0, drag = null, looping = false;
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function stops(){ var t = act2.offsetTop; return [0, t, t + act2.offsetHeight - scene.clientHeight]; }
+  function stops(){ var t = act2.offsetTop, vh = scene.clientHeight, h = act2.offsetHeight; return [0, t, t + h - 2 * vh, t + h - vh]; }
   function near(y){ var st = stops(), bi = 0, i; for(i = 1; i < st.length; i++) if(Math.abs(st[i] - y) < Math.abs(st[bi] - y)) bi = i; return bi; }
   function stop(){ if(anim){ cancelAnimationFrame(anim.raf); anim = null; } }
   function go(i, instant){
     var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i]; stop();
     if(instant || reduce || Math.abs(to - from) < 2){ window.scrollTo(0, to); return; }
-    var dist = Math.abs(to - from), dur = Math.max(380, Math.min(1500, 380 + dist * .75)), t0 = performance.now(); anim = {};
+    var dist = Math.abs(to - from), slow = (i >= 2 && from >= st[2] - 6) || (i === 2 && from > st[2] + 6), dur = slow ? 2600 : Math.max(380, Math.min(1500, 380 + dist * .75)), t0 = performance.now(); anim = {};
     (function step(now){
-      var u = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - u, 3);
+      var u = Math.min(1, (now - t0) / dur), e = slow ? (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : 1 - Math.pow(1 - u, 3);
       window.scrollTo(0, from + (to - from) * e);
       if(u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; lastW = performance.now(); }
     })(t0);
   }
-  function step(dir){ go(near(window.scrollY) + dir); }
+  /* ---- the ink loop: black ink rises over the last page, then drains downward off page one ---- */
+  var lsv = null, lp = null;
+  function loopToTop(){
+    if(looping) return; looping = true; stop();
+    if(reduce){ window.scrollTo(0, 0); looping = false; return; }
+    if(!lsv){ lsv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lsv.setAttribute('class', 'loop'); lsv.setAttribute('aria-hidden', 'true'); lp = document.createElementNS('http://www.w3.org/2000/svg', 'path'); lp.setAttribute('fill', '#050403'); lsv.appendChild(lp); document.body.appendChild(lsv); }
+    var W = window.innerWidth, H = window.innerHeight, t0 = performance.now(), tongues = [], i;
+    for(i = 0; i < 6; i++) tongues.push({x: (i + .5) / 6 * W + (Math.random() - .5) * W * .1, w: W * (.03 + Math.random() * .035), L: H * (.14 + Math.random() * .22)});
+    function path(base, wave, tl, now){
+      var d = 'M-20 ' + (H + 40), x;
+      for(x = -20; x <= W + 20; x += 8){
+        var y = base + wave * (Math.sin(x * .02 + now / 380) * .6 + Math.sin(x * .047 - now / 520) * .4);
+        for(var j = 0; j < tongues.length; j++){ var q = (x - tongues[j].x) / tongues[j].w; y += tl * tongues[j].L * Math.exp(-q * q); }
+        d += 'L' + x + ' ' + y.toFixed(1);
+      }
+      return d + 'L' + (W + 20) + ' ' + (H + 40) + 'Z';
+    }
+    (function rise(now){
+      var u = Math.min(1, (now - t0) / 1250), e = u * u * (3 - 2 * u);
+      lp.setAttribute('d', path(H + 30 - e * (H + 130), 4 + 14 * Math.sin(Math.PI * u), 0, now));
+      if(u < 1) return requestAnimationFrame(rise);
+      window.scrollTo(0, 0); t0 = performance.now();
+      (function drain(now2){
+        var v = Math.min(1, (now2 - t0) / 2300), ee = v * v * (3 - 2 * v);
+        lp.setAttribute('d', path(-100 + ee * (H + 330), 3 + 6 * Math.sin(Math.PI * v), (1 - v * v) * Math.sin(Math.min(1, v * 3) * Math.PI / 2), now2));
+        if(v < 1) return requestAnimationFrame(drain);
+        lp.setAttribute('d', ''); looping = false; lastW = performance.now();
+      })(t0);
+    })(t0);
+  }
+  window.__loopToTop = loopToTop;
+  function step(dir){ if(looping) return; var i = near(window.scrollY); if(dir > 0 && i === stops().length - 1) return loopToTop(); go(i + dir); }
   window.addEventListener('wheel', function(e){
     e.preventDefault(); var now = performance.now();
-    if(anim || now - lastW < 120){ lastW = now; return; }
+    if(looping || anim || now - lastW < 120){ lastW = now; return; }
     lastW = now; if(Math.abs(e.deltaY) > 2) step(e.deltaY > 0 ? 1 : -1);
   }, {passive: false});
   window.addEventListener('touchstart', function(e){
-    if(e.touches.length !== 1) return; stop();
+    if(e.touches.length !== 1 || looping) return; stop();
     drag = {y: e.touches[0].clientY, s: window.scrollY, i: near(window.scrollY), last: e.touches[0].clientY, t: performance.now(), v: 0, moved: false};
   }, {passive: true});
   window.addEventListener('touchmove', function(e){
     if(!drag) return; var y = e.touches[0].clientY, now = performance.now(), st = stops();
     if(Math.abs(drag.y - y) > 6) drag.moved = true;
     drag.v = .7 * drag.v + .3 * ((drag.last - y) / Math.max(1, now - drag.t)); drag.last = y; drag.t = now;
-    var lo = st[Math.max(0, drag.i - 1)], hi = st[Math.min(2, drag.i + 1)];
+    var lo = st[Math.max(0, drag.i - 1)], hi = st[Math.min(st.length - 1, drag.i + 1)];
     window.scrollTo(0, Math.max(lo, Math.min(hi, drag.s + (drag.y - y))));
   }, {passive: true});
   function release(){
     if(!drag) return; var d = drag; drag = null; if(!d.moved) return;
-    var delta = window.scrollY - d.s, vh = scene.clientHeight, dir = 0;
-    if(Math.abs(d.v) > .35) dir = d.v > 0 ? 1 : -1; else if(Math.abs(delta) > vh * .1) dir = delta > 0 ? 1 : -1;
+    var delta = d.y - d.last, vh = scene.clientHeight, dir = 0, pull = d.y - d.last;
+    var moved = window.scrollY - d.s;
+    if(Math.abs(d.v) > .35) dir = d.v > 0 ? 1 : -1; else if(Math.abs(moved) > vh * .1) dir = moved > 0 ? 1 : -1;
+    if(d.i === stops().length - 1 && (d.v > .25 || pull > vh * .12)) dir = 1;
+    if(dir > 0 && d.i === stops().length - 1) return loopToTop();
     go(d.i + dir);
   }
   window.addEventListener('touchend', release, {passive: true}); window.addEventListener('touchcancel', release, {passive: true});
   window.addEventListener('keydown', function(e){
     var k = e.key, d = (k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey)) ? 1 : (k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey)) ? -1 : 0;
-    if(k === 'Home'){ e.preventDefault(); go(0); } else if(k === 'End'){ e.preventDefault(); go(2); } else if(d){ e.preventDefault(); step(d); }
+    if(k === 'Home'){ e.preventDefault(); go(0); } else if(k === 'End'){ e.preventDefault(); go(3); } else if(d){ e.preventDefault(); step(d); }
   });
-  window.addEventListener('resize', function(){ if(!anim && !drag) go(near(window.scrollY), true); });
+  window.addEventListener('resize', function(){ if(!anim && !drag && !looping) go(near(window.scrollY), true); });
   window.addEventListener('load', function(){ go(near(window.scrollY), true); });
 })();
 </script>
@@ -678,7 +734,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     var v = (pan * 100).toFixed(2) + '% ' + (PY * 100) + '%'; for(var i = 0; i < imgs.length; i++) imgs[i].style.objectPosition = v;
     posWall();
   }
-  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
+  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - 2 * scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
 
   /* ---- the painting on the wall ---- */
   function fit(el, target){ el.style.fontSize = '100px'; el.style.fontSize = (100 * target / Math.max(1, el.offsetWidth)) + 'px'; }
@@ -799,7 +855,7 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
     S = Math.max(W, H) / 1254; OX = (W - 1254 * S) * .7; OY = (H - 1254 * S) * (W > H ? .3 : .18);
   }
   size(); window.addEventListener('resize', size);
-  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
+  function progress(){ var r = act2.getBoundingClientRect(), range = Math.max(1, act2.offsetHeight - 2 * scene.clientHeight); return Math.max(0, Math.min(1, (-r.top / range - .3) / .68)); }
   function rnd(a, b){ return a + Math.random() * (b - a); }
   function img(x, y){ return {x: OX + x * S, y: OY + y * S}; }
   var LEAF = ['#5d6b34', '#7a8a3e', '#46562c', '#8c7a3a'], PETAL = ['#f28a1e', '#f5a43a', '#e9701a', '#f7e3b0'];
@@ -856,5 +912,93 @@ body{margin:0;background:var(--bg);color:var(--fg);-webkit-font-smoothing:antial
   window.addEventListener('scroll', check, {passive: true}); check();
 })();
 </script>
+
+<script>
+/* page four: the scene slides into evening and night; contact details roll like credits; one more swipe closes the loop */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var scene = document.getElementById('scene'), act2 = document.getElementById('act2'), sky = document.getElementById('skytint'), veil = document.getElementById('veil'),
+      sc = document.getElementById('stars'), sx = sc.getContext('2d'), fc = document.getElementById('ff'), fx = fc.getContext('2d'),
+      cred = document.getElementById('credits'), rows = document.getElementById('crrows'), again = document.getElementById('again'),
+      bfly = document.getElementById('bfly'), wind = document.getElementById('wind'), wall = document.getElementById('wall'), wwrap = document.getElementById('wallwrap');
+  var W = 0, H = 0, dpr = 1, k = 1, S = 1, OX = 0, OY = 0, HY = 0, q = 0, shown = -1, raf = 0, stars = [], moon = null, flies = [];
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function ease(t){ t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function mix(pal, t){ var a = t < .45 ? pal[0] : pal[1], b = t < .45 ? pal[1] : pal[2], u = t < .45 ? t / .45 : (t - .45) / .55; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; }
+  function rgb(c, a){ return 'rgba(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ',' + (a == null ? 1 : a) + ')'; }
+  var TOP = [[98,172,180],[92,88,150],[6,10,30]], MID = [[120,190,195],[226,106,122],[14,22,52]], HOR = [[170,215,215],[255,176,84],[28,42,84]], VEIL = [[255,255,255],[255,214,176],[74,92,150]];
+
+  function size(){
+    W = scene.clientWidth; H = scene.clientHeight; dpr = Math.min(2, window.devicePixelRatio || 1); k = Math.max(.75, Math.min(1.25, Math.min(W, H) / 760));
+    sc.width = fc.width = Math.round(W * dpr); sc.height = fc.height = Math.round(H * dpr);
+    S = Math.max(W, H) / 1254; OX = (W - 1254 * S) * .7; OY = (H - 1254 * S) * (W > H ? .3 : .18); HY = OY + 905 * S;
+    stars = []; for(var i = 0; i < 90; i++) stars.push({x: Math.random() * W, y: Math.random() * HY * .92, r: .5 + Math.random() * 1.3, ph: Math.random() * 6.28, f: .6 + Math.random() * 1.8});
+    var m = document.createElement('canvas'); m.width = m.height = 160; var c = m.getContext('2d');
+    var g = c.createRadialGradient(80, 80, 20, 80, 80, 80); g.addColorStop(0, 'rgba(255,244,210,.55)'); g.addColorStop(1, 'rgba(255,244,210,0)'); c.fillStyle = g; c.fillRect(0, 0, 160, 160);
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(80, 80, 25, 0, 6.2832); c.fill(); c.globalCompositeOperation = 'source-over';
+    c.fillStyle = '#f6f0da'; c.beginPath(); c.arc(80, 80, 24, 0, 6.2832); c.fill();
+    c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(92, 74, 21, 0, 6.2832); c.fill(); moon = m;
+    var A = [[1000,500],[1060,620],[1150,470],[900,300],[850,520],[1030,380],[1100,690]]; flies = A.map(function(a){ return {a: a, ph: Math.random() * 6.28, bl: Math.random() * 6.28, sp: .25 + Math.random() * .3}; });
+    shown = -1; apply();
+  }
+  function qNow(){ var r = act2.getBoundingClientRect(), vh = scene.clientHeight; return clamp((-r.top - (act2.offsetHeight - 2 * vh)) / vh, 0, 1); }
+
+  /* ---- editable credits ---- */
+  var DEF = {title: 'Hossein Hosseini', thanks: 'ممنون که تا اینجا آمدی', again: 'از اول', rows: [{role: 'Instagram', text: '@hosseinhosseini.ir', url: 'https://instagram.com/hosseinhosseini.ir'}, {role: 'Email', text: 'hello@example.com', url: 'mailto:hello@example.com'}, {role: 'GitHub', text: 'github.com/harisnewman', url: 'https://github.com/harisnewman'}]};
+  function build(c){
+    document.getElementById('crname').textContent = c.title || DEF.title; document.getElementById('crthanks').textContent = c.thanks != null ? c.thanks : DEF.thanks; again.textContent = c.again || DEF.again;
+    rows.textContent = '';
+    (c.rows || DEF.rows).forEach(function(r){
+      if(!r || !r.text) return; var ok = r.url && /^(https?:\/\/|mailto:)/.test(r.url), el = document.createElement(ok ? 'a' : 'div'); el.className = 'cr-row';
+      if(ok){ el.href = r.url; if(r.url[0] === 'h'){ el.target = '_blank'; el.rel = 'noopener'; } }
+      var a = document.createElement('span'); a.className = 'cr-role'; a.textContent = r.role || ''; var b = document.createElement('span'); b.className = 'cr-val'; b.textContent = r.text; el.appendChild(a); el.appendChild(b); rows.appendChild(el);
+    });
+  }
+  build(DEF);
+  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){ if(c && c.credits) build(c.credits); }).catch(function(){}); }catch(e){}
+  again.addEventListener('click', function(){ if(window.__loopToTop) window.__loopToTop(); });
+
+  /* ---- sky, light and layers follow q (0 = afternoon, 1 = night) ---- */
+  function apply(){
+    if(Math.abs(shown - q) < .0005) return; shown = q;
+    sky.style.opacity = q <= 0 ? 0 : Math.min(1, q / .3);
+    if(q > 0){
+      var hy = Math.max(60, Math.min(H, HY)), t = mix(TOP, q), m = mix(MID, q), h = mix(HOR, q);
+      sky.style.background = 'linear-gradient(180deg,' + rgb(t) + ' 0,' + rgb(m) + ' ' + Math.round(hy * .62) + 'px,' + rgb(h) + ' ' + Math.round(hy) + 'px,' + rgb(h) + ' 100%)';
+      veil.style.display = 'block'; veil.style.background = rgb(mix(VEIL, q));
+    } else veil.style.display = 'none';
+    bfly.style.opacity = 1 - clamp((q - .25) / .3, 0, 1); wind.style.opacity = 1 - .75 * q;
+    /* wall painting: dark paint by day, lit lettering at night */
+    var lit = q > .66; wwrap.style.mixBlendMode = lit ? 'normal' : 'multiply';
+    wall.style.color = lit ? '#ffe3a3' : ''; wall.style.textShadow = lit ? '0 0 10px rgba(255,200,110,.75), 0 0 24px rgba(255,170,70,.45)' : '';
+    wwrap.style.opacity = q < .58 ? 1 : q < .66 ? 1 - (q - .58) / .08 * .85 : q < .78 ? .15 + (q - .66) / .12 * .85 : 1;
+    /* credits */
+    var u = ease((q - .45) / .5); cred.style.opacity = u.toFixed(3); cred.style.transform = 'translateY(calc(-50% + ' + ((1 - u) * H * .3).toFixed(1) + 'px))'; cred.classList.toggle('on', u > .6);
+    if(q > .45 && !raf) raf = requestAnimationFrame(frame);
+  }
+  function frame(now){
+    sx.setTransform(dpr, 0, 0, dpr, 0, 0); sx.clearRect(0, 0, W, H); fx.setTransform(dpr, 0, 0, dpr, 0, 0); fx.clearRect(0, 0, W, H);
+    var a = clamp((q - .55) / .3, 0, 1), t = now / 1000;
+    if(a > 0){
+      sx.fillStyle = '#fff'; stars.forEach(function(s){ sx.globalAlpha = a * (.35 + .65 * (.5 + .5 * Math.sin(t * s.f + s.ph))); sx.beginPath(); sx.arc(s.x, s.y, s.r * k, 0, 6.2832); sx.fill(); });
+      sx.globalAlpha = a; var ms = 1.25 * k; sx.drawImage(moon, W * .2 - 80 * ms, H * .15 - 80 * ms, 160 * ms, 160 * ms); sx.globalAlpha = 1;
+      fx.globalCompositeOperation = 'lighter';
+      flies.forEach(function(f){
+        var x = OX + (f.a[0] + Math.sin(t * f.sp + f.ph) * 55 + Math.sin(t * f.sp * 2.3 + f.ph) * 18) * S, y = OY + (f.a[1] + Math.cos(t * f.sp * .8 + f.ph) * 40) * S;
+        if(x < 12 || x > W - 12 || y < 12 || y > H - 12) return; var b = Math.pow(Math.max(0, Math.sin(t * 1.2 + f.bl)), 3) * a, r = 15 * k;
+        var g = fx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(226,255,120,' + (.95 * b).toFixed(3) + ')'); g.addColorStop(.25, 'rgba(200,255,90,' + (.4 * b).toFixed(3) + ')'); g.addColorStop(1, 'rgba(200,255,90,0)');
+        fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, r, 0, 6.2832); fx.fill();
+      });
+      fx.globalCompositeOperation = 'source-over';
+    }
+    if(q > .45) raf = requestAnimationFrame(frame); else { raf = 0; sx.clearRect(0, 0, W, H); fx.clearRect(0, 0, W, H); }
+  }
+  function onScroll(){ q = qNow(); apply(); }
+  size(); window.addEventListener('resize', size); window.addEventListener('scroll', onScroll, {passive: true}); onScroll();
+  if(reduce){ /* no animated sky: jump the final look in without drifting stars */ }
+})();
+</script>
+
 </body>
 </html>
