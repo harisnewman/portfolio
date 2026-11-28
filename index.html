@@ -163,7 +163,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     <g id="ink" fill="#34261c"></g>
   </svg>
   <div class="about" id="about" aria-label="About"><img class="ab-img" src="img/about.jpg" width="1086" height="1448" alt="Hossein at a café table, looking at his phone"><svg class="ab-edge" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path fill="#17110c" d="M0 48 L0 30 C40 18 70 40 110 27 S180 12 230 31 S300 16 350 29 S430 38 500 22 S600 31 700 24 S800 34 900 21 S1000 29 1000 48 Z"/></svg><div class="ab-in" dir="rtl" lang="fa"><h2 class="ab-h" id="abh"></h2><svg class="ab-line" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 2 120 13 190 6 S290 10 317 4"/></svg><div id="abt"></div></div></div>
-  <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#5a3822"/></svg>
+  <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#2f2319"/></svg>
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
   <div class="skytint" id="skytint" aria-hidden="true"></div>
   <canvas class="stars" id="stars" aria-hidden="true"></canvas>
@@ -537,6 +537,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   function go(){ if(!running){ running = true; requestAnimationFrame(loop); } }
 
   function begin(){ replan(); started = true; t0 = performance.now(); scene.classList.add('on'); }
+  window.__restartInk = function(){ if(sheet.classList.contains('open')) closeSheet(); started = false; scene.classList.remove('on'); render(performance.now()); void scene.offsetWidth; begin(); go(); };
   if('IntersectionObserver' in window){
     new IntersectionObserver(function(en){
       var r = en[0].intersectionRatio;
@@ -994,9 +995,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     } else veil.style.display = 'none';
     bfly.style.opacity = 1 - clamp((q - .25) / .3, 0, 1); wind.style.opacity = 1 - .75 * q;
     /* wall painting: dark paint by day, lit lettering at night */
-    var lit = q > .66; wwrap.style.mixBlendMode = lit ? 'normal' : 'multiply';
-    wall.style.color = lit ? '#ffe3a3' : ''; wall.style.textShadow = lit ? '0 0 10px rgba(255,200,110,.75), 0 0 24px rgba(255,170,70,.45)' : '';
-    wwrap.style.opacity = q < .58 ? 1 : q < .66 ? 1 - (q - .58) / .08 * .85 : q < .78 ? .15 + (q - .66) / .12 * .85 : 1;
+    wwrap.style.opacity = 1 - clamp(q / .3, 0, 1); wwrap.style.visibility = q >= .3 ? 'hidden' : '';
     /* credits */
     var u = ease((q - .45) / .5); cred.style.opacity = u.toFixed(3); cred.style.transform = 'translateY(calc(-50% + ' + ((1 - u) * H * .3).toFixed(1) + 'px))'; cred.classList.toggle('on', u > .6);
     if(q > .45 && !raf) raf = requestAnimationFrame(frame);
@@ -1039,11 +1038,14 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   }
   build(DEF);
   try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){ if(c && c.about) build(c.about); }).catch(function(){}); }catch(e){}
+  var seen = false;
   function upd(){
     var r = act2.getBoundingClientRect(), vh = scene.clientHeight, s = -r.top, a = clamp(s / (.7 * vh), 0, 1), range = Math.max(1, act2.offsetHeight - 2 * vh), tp = clamp((s / range - .3) / .68, 0, 1);
     var e = ease(a); about.style.visibility = (a <= .002 || tp >= .995) ? 'hidden' : 'visible';
     about.style.transform = 'translateY(calc(' + ((1 - e) * 100).toFixed(2) + '% + ' + ((1 - e) * 50).toFixed(1) + 'px))';
     about.classList.toggle('in', a > .9 && tp < .25);
+    var tpEl = document.getElementById('tp'); if(tpEl){ var c0 = [47,35,25], c1 = [98,172,180], m = tp > 0 ? 1 : e; tpEl.setAttribute('fill', 'rgb(' + c0.map(function(v, i){ return Math.round(v + (c1[i] - v) * m); }).join(',') + ')'); }
+    if(a > .6) seen = true; else if(a < .04 && seen){ seen = false; if(window.__restartInk) window.__restartInk(); }
   }
   window.addEventListener('scroll', upd, {passive: true}); window.addEventListener('resize', upd); upd();
 })();
