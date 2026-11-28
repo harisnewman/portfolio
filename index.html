@@ -115,8 +115,9 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 
 @media (prefers-reduced-motion:reduce){.photo{animation:none}.grain{animation:none}.cue::after{animation:none}}
 #credits{display:none!important}
-.about{position:absolute;inset:0;z-index:2;visibility:hidden;background:#17110c;color:#efe4cf;will-change:transform;display:flex;flex-direction:column;justify-content:center;padding:0 max(26px,env(safe-area-inset-right,0px)) 0 max(26px,env(safe-area-inset-left,0px))}
-.about::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 70% at 70% 30%,rgba(120,84,44,.22),rgba(23,17,12,0) 70%)}
+.about{position:absolute;inset:0;z-index:2;visibility:hidden;background:#17110c;color:#efe4cf;will-change:transform;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(26px,env(safe-area-inset-right,0px)) max(96px,13vh) max(26px,env(safe-area-inset-left,0px))}
+.about::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(23,17,12,.2) 0,rgba(23,17,12,0) 30%,rgba(23,17,12,.78) 58%,#17110c 88%)}
+.about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 0;display:block;filter:contrast(1.03)}
 .ab-edge{position:absolute;left:0;top:-47px;width:100%;height:48px;display:block}
 .ab-in{position:relative;z-index:1;max-width:560px;width:100%;margin:0 auto}
 .ab-h{margin:0;font:500 clamp(30px,8.6vw,54px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
@@ -161,8 +162,8 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     <g id="flies" fill="#2b2018"></g>
     <g id="ink" fill="#34261c"></g>
   </svg>
-  <div class="about" id="about" aria-label="About"><svg class="ab-edge" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path fill="#17110c" d="M0 48 L0 30 C40 18 70 40 110 27 S180 12 230 31 S300 16 350 29 S430 38 500 22 S600 31 700 24 S800 34 900 21 S1000 29 1000 48 Z"/></svg><div class="ab-in" dir="rtl" lang="fa"><h2 class="ab-h" id="abh"></h2><svg class="ab-line" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 2 120 13 190 6 S290 10 317 4"/></svg><div id="abt"></div></div></div>
-  <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#62acb4"/></svg>
+  <div class="about" id="about" aria-label="About"><img class="ab-img" src="img/about.jpg" width="1086" height="1448" alt="Hossein at a café table, looking at his phone"><svg class="ab-edge" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path fill="#17110c" d="M0 48 L0 30 C40 18 70 40 110 27 S180 12 230 31 S300 16 350 29 S430 38 500 22 S600 31 700 24 S800 34 900 21 S1000 29 1000 48 Z"/></svg><div class="ab-in" dir="rtl" lang="fa"><h2 class="ab-h" id="abh"></h2><svg class="ab-line" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 2 120 13 190 6 S290 10 317 4"/></svg><div id="abt"></div></div></div>
+  <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#5a3822"/></svg>
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
   <div class="skytint" id="skytint" aria-hidden="true"></div>
   <canvas class="stars" id="stars" aria-hidden="true"></canvas>
@@ -635,6 +636,11 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
         drawBird(ctx, gx + bd.ox * dir * -1 + (bd.ox * 0), gy + bd.oy + Math.sin(t * 1.3 + bd.gl) * 1.5, bd.s, flap, .78);
       });
     });
+    var mi = document.querySelector('#picfg img');
+    if(mi && mi.complete && mi.naturalWidth){
+      var ms = Math.max(W, H) / 1254, mox = (W - 1254 * ms) * .7, moy = (H - 1254 * ms) * (W > H ? .3 : .18), mt = /translateY\((-?[\d.]+)px\)/.exec(document.getElementById('picfg').style.transform || ''), mty = mt ? parseFloat(mt[1]) : H * 1.1;
+      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.drawImage(mi, mox, moy + mty, 1254 * ms, 1254 * ms); ctx.restore();
+    }
     if(on || planes.length || flocks.length || puffs.length || queue.length) raf = requestAnimationFrame(frame); else { raf = 0; ctx.clearRect(0, 0, W, H); }
   }
   function check(){
