@@ -132,6 +132,18 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .about.in .ab-t{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.about .w,.about .ab-t{transition:none;opacity:1;filter:none;transform:none}.ab-line path{transition:none;stroke-dashoffset:0}}
 
+
+/* desktop / wide screens: pages 2-4 keep their phone-sized stage in the centre; the sides are filled with matching colour and the stage edges fade into it */
+.sides{display:none}
+@media (min-aspect-ratio:5/6){
+  .scene{width:min(100%,max(360px,calc(100svh*.58)));margin:0 auto;z-index:1;
+    -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+  .sides{display:block;position:sticky;top:0;height:100vh;height:100svh;min-height:520px;margin-bottom:-100vh;margin-bottom:-100svh;z-index:0;overflow:hidden;pointer-events:none;background:#000}
+  .sides .sd{position:absolute;inset:0}
+  .sd.s1{background:linear-gradient(#2b2018 0,#2b2018 14px,#d6ad80 34px,#d6ad80 calc(100% - 70px),#2f2319 calc(100% - 38px))}
+  .sd.s2{opacity:0;background:linear-gradient(#2c2824 0,#1e1915 35%,#17110c 62%)}
+  .sd.s3{clip-path:inset(100% 0 0 0)}
+}
 </style>
 
 </head>
@@ -146,6 +158,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 </div>
 
 <div class="act2" id="act2">
+<div class="sides" id="sides" aria-hidden="true"><div class="sd s1"></div><div class="sd s2" id="sd2"></div><div class="sd s3" id="sd3"></div></div>
 <section class="scene" id="scene" aria-label="Projects">
   <img class="bg" src="img/page2.jpg" width="941" height="1672" alt="" aria-hidden="true">
   <svg id="sv" aria-hidden="true">
@@ -1051,5 +1064,34 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 })();
 </script>
 
+
+<script>
+/* wide screens: colour the space around the phone-sized stage so it follows the page (paper, dark about page, sky, evening, night) */
+(function(){
+  var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), sd2 = document.getElementById('sd2'), sd3 = document.getElementById('sd3');
+  if(!act2 || !sd2 || !sd3) return;
+  function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+  function lerp(a, b, t){ return a + (b - a) * t; }
+  function ease(t){ t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+  function mix(pal, t){ var a = t < .45 ? pal[0] : pal[1], b = t < .45 ? pal[1] : pal[2], u = t < .45 ? t / .45 : (t - .45) / .55; return [lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u)]; }
+  function mixc(a, b, t){ return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; }
+  function rgb(c){ return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+  var TOP = [[98,172,180],[92,88,150],[6,10,30]], MID = [[120,190,195],[226,106,122],[14,22,52]], HOR = [[170,215,215],[255,176,84],[28,42,84]], VEIL = [[255,255,255],[255,214,176],[74,92,150]];
+  var SKY = [98,172,180], WALL = [248,200,139], shownQ = -1, shownO = -1, shownA = -1;
+  function upd(){
+    var r = act2.getBoundingClientRect(), vh = scene.clientHeight || window.innerHeight, s = -r.top;
+    var a = clamp(s / (.7 * vh), 0, 1), range = Math.max(1, act2.offsetHeight - 2 * vh), tp = clamp((s / range - .3) / .68, 0, 1), q = clamp((s - (act2.offsetHeight - 2 * vh)) / vh, 0, 1);
+    var ea = ease(a).toFixed(3); if(ea !== shownA){ shownA = ea; sd2.style.opacity = ea; }
+    var eo = ease(tp).toFixed(3); if(eo !== shownO){ shownO = eo; sd3.style.clipPath = 'inset(' + ((1 - eo) * 100).toFixed(2) + '% 0 0 0)'; }
+    if(tp > 0 && q.toFixed(3) !== shownQ){
+      shownQ = q.toFixed(3);
+      var k = Math.min(1, q / .3), t = mixc(SKY, mix(TOP, q), k), m = mixc(SKY, mix(MID, q), k), h = mixc(SKY, mix(HOR, q), k), v = q > 0 ? mix(VEIL, q) : [255,255,255];
+      var w = [WALL[0] * v[0] / 255, WALL[1] * v[1] / 255, WALL[2] * v[2] / 255];
+      sd3.style.background = 'linear-gradient(180deg,' + rgb(t) + ' 0,' + rgb(m) + ' 44.7%,' + rgb(h) + ' 69%,' + rgb(w) + ' 77%,' + rgb(w) + ' 100%)';
+    }
+  }
+  window.addEventListener('scroll', upd, {passive: true}); window.addEventListener('resize', upd); upd();
+})();
+</script>
 </body>
 </html>
