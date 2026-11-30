@@ -140,6 +140,12 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 @media (prefers-reduced-motion:reduce){.about .w,.about .ab-t{transition:none;opacity:1;filter:none;transform:none}.ab-line path{transition:none;stroke-dashoffset:0}}
 
 
+.ab-c{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;margin:0;padding:12px 2px;color:#efe4cf;text-decoration:none;border-bottom:1px solid rgba(201,163,106,.28);-webkit-tap-highlight-color:transparent}
+.ab-c:last-child{border-bottom:0}
+.ab-c .l{font:300 13px/1.6 var(--fa);color:#cbbba0;white-space:nowrap}
+.ab-c .v{direction:ltr;unicode-bidi:plaintext;font:400 17px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.01em;color:#f3e9d4;overflow-wrap:anywhere;text-align:left}
+.ab-c:hover .v,.ab-c:active .v{color:#fff}
+.ab-c:focus-visible{outline:2px solid #efe4cf;outline-offset:2px;border-radius:4px}
 /* desktop / wide screens: pages 2-4 keep their phone-sized stage in the centre; the sides are filled with matching colour and the stage edges fade into it */
 .sides{display:none}
 @media (min-aspect-ratio:5/6){
@@ -1049,12 +1055,22 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 /* the page between the sketch and the balcony: one sentence, a few lines about me */
 (function(){
   var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), about = document.getElementById('about'), hl = document.getElementById('abh'), tx = document.getElementById('abt');
-  var DEF = {headline: 'من چیزها را می‌سازم تا خودشان حرف بزنند.', text: ['این متن آزمایشی است. اینجا چند خط درباره‌ی خودت می‌نویسی: کی هستی، چه کاری می‌کنی و چه چیزی برایت مهم است.', 'یک پاراگراف دوم اگر خواستی، کوتاه و ساده.']};
+  var DEF = {headline: 'ارتباط با من', phone: '+98 912 000 0000', email: 'hello@example.com', telegram: '@username'};
   function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
   function ease(t){ return t * t * (3 - 2 * t); }
+  function row(label, text, href, ext, i){
+    var el = document.createElement('a'); el.className = 'ab-t ab-c'; el.href = href; el.style.transitionDelay = (1.2 + i * .2).toFixed(2) + 's';
+    if(ext){ el.target = '_blank'; el.rel = 'noopener'; }
+    var l = document.createElement('span'); l.className = 'l'; l.textContent = label;
+    var v = document.createElement('span'); v.className = 'v'; v.textContent = text;
+    el.appendChild(l); el.appendChild(v); tx.appendChild(el);
+  }
   function build(c){
     hl.textContent = ''; String(c.headline || DEF.headline).split(/\s+/).forEach(function(w, i){ var s = document.createElement('span'); s.className = 'w'; s.textContent = w; s.style.transitionDelay = (i * .11).toFixed(2) + 's'; hl.appendChild(s); hl.appendChild(document.createTextNode(' ')); });
-    tx.textContent = ''; (Array.isArray(c.text) ? c.text : [c.text || '']).forEach(function(p, i){ if(!p) return; var el = document.createElement('p'); el.className = 'ab-t'; el.textContent = p; el.style.transitionDelay = (1.2 + i * .25).toFixed(2) + 's'; tx.appendChild(el); });
+    tx.textContent = ''; var n = 0, ph = String(c.phone || '').trim(), em = String(c.email || '').trim(), tg = String(c.telegram || '').trim().replace(/^https?:\/\/(t\.me|telegram\.me)\//i, '').replace(/^@/, '');
+    if(ph && /^[+\d][\d\s()-]{4,}$/.test(ph)) row('موبایل', ph, 'tel:' + ph.replace(/[^\d+]/g, ''), false, n++);
+    if(em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) row('ایمیل', em, 'mailto:' + em, false, n++);
+    if(tg && /^[A-Za-z0-9_]{3,}$/.test(tg)) row('تلگرام', '@' + tg, 'https://t.me/' + tg, true, n++);
   }
   build(DEF);
   try{ __loadContent().then(function(c){ if(c && c.about) build(c.about); }).catch(function(){}); }catch(e){}
