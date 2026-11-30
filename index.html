@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Hossein Hosseini</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Rubik+Spray+Paint&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@900&family=Rubik+Spray+Paint&display=swap">
+<script src="content.js"></script>
+<script>
+/* texts come from content.js (works when index.html is opened directly); content.json is only a fallback */
+window.__loadContent = function(){
+  if(window.SITE_CONTENT) return Promise.resolve(window.SITE_CONTENT);
+  return fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }).then(function(c){ if(!c) console.warn('content.js not found or invalid - showing placeholder texts'); return c; });
+};
+</script>
 <style>
 /* Layout: one full-screen page. Portrait photo centered on black (fades into the page on wide screens, fills the screen on phones). Name top-left, Persian bio bottom-right. */
 @font-face{font-family:'Vazir';src:url('fonts/Vazir-Light.woff2') format('woff2');font-weight:300;font-display:swap}
@@ -338,7 +345,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheet(); });
   sheet.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
 
-  /* all editable text lives in content.json (next to index.html) */
+  /* all editable text lives in content.js (next to index.html) */
   function applyContent(c){
     var d = DEF; CONTENT = {name: c.name || d.name, bio: c.bio || '', tiltButton: c.tiltButton || d.tiltButton, linkLabel: c.linkLabel || d.linkLabel, projects: d.projects.map(function(p, i){ var q = (c.projects || [])[i] || {}; return {title: q.title || p.title, text: q.text != null ? q.text : p.text, link: q.link || ''}; })};
     var h1 = document.querySelector('.name'); if(h1) h1.textContent = CONTENT.name;
@@ -346,7 +353,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     var tb = document.getElementById('tiltbtn'); if(tb) tb.textContent = CONTENT.tiltButton;
     CONTENT.projects.forEach(function(p, i){ names[i] = splitTitle(p.title); if(btn[i]){ btn[i].setAttribute('aria-label', p.title); var sp = btn[i].firstChild; sp.textContent = ''; sp.append(names[i][0], document.createElement('br'), names[i][1]); } });
   }
-  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){ if(c) applyContent(c); }).catch(function(){}); }catch(e){}
+  try{ __loadContent().then(function(c){ if(c) applyContent(c); }).catch(function(){}); }catch(e){}
 
   function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t){ return a + (b - a) * t; }
@@ -783,7 +790,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   }
   size(); window.addEventListener('resize', size);
   if(document.fonts && document.fonts.load) document.fonts.load('100px "Rubik Spray Paint"').then(layoutWall, function(){});
-  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){
+  try{ __loadContent().then(function(c){
     if(!c || !c.instagram) return; var g = c.instagram;
     if(g.url && /^https:\/\//.test(g.url)) wall.href = g.url;
     if(g.text) w1.firstChild.nodeValue = g.text; if(g.handle) w2.textContent = g.handle; layoutWall();
@@ -994,7 +1001,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     });
   }
   build(DEF);
-  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){ if(c && c.credits) build(c.credits); }).catch(function(){}); }catch(e){}
+  try{ __loadContent().then(function(c){ if(c && c.credits) build(c.credits); }).catch(function(){}); }catch(e){}
   again.addEventListener('click', function(){ if(window.__loopToTop) window.__loopToTop(); });
 
   /* ---- sky, light and layers follow q (0 = afternoon, 1 = night) ---- */
@@ -1050,7 +1057,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     tx.textContent = ''; (Array.isArray(c.text) ? c.text : [c.text || '']).forEach(function(p, i){ if(!p) return; var el = document.createElement('p'); el.className = 'ab-t'; el.textContent = p; el.style.transitionDelay = (1.2 + i * .25).toFixed(2) + 's'; tx.appendChild(el); });
   }
   build(DEF);
-  try{ fetch('content.json', {cache: 'no-cache'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(c){ if(c && c.about) build(c.about); }).catch(function(){}); }catch(e){}
+  try{ __loadContent().then(function(c){ if(c && c.about) build(c.about); }).catch(function(){}); }catch(e){}
   var seen = false;
   function upd(){
     var r = act2.getBoundingClientRect(), vh = scene.clientHeight, s = -r.top, a = clamp(s / (.7 * vh), 0, 1), range = Math.max(1, act2.offsetHeight - 2 * vh), tp = clamp((s / range - .3) / .68, 0, 1);
