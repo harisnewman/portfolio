@@ -1115,7 +1115,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), cv = document.getElementById('dust2');
   if(!act2 || !scene || !cv) return;
-  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, ps = [], px = 0, py = 0, tx = 0, ty = 0, raf = 0, on = false, last = 0, shown = -1;
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, ps = [], px = 0, py = 0, tx = 0, ty = 0, raf = 0, on = false, last = 0, shown = -1, cl = 0, cr = 1e5, wide = false, cf = 0, cfT = 0;
   var sprite = document.createElement('canvas'); sprite.width = sprite.height = 64;
   (function(){ var s = sprite.getContext('2d'), gr = s.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); s.fillStyle = gr; s.fillRect(0, 0, 64, 64); })();
   function make(){ return {x: Math.random() * W, y: Math.random() * H, r: .6 + Math.pow(Math.random(), 2.2) * 4.2, a: .15 + Math.random() * .5, vy: -(.05 + Math.random() * .22), vx: (Math.random() - .5) * .08, ph: Math.random() * 6.28, sp: .3 + Math.random() * .7, z: .2 + Math.random() * .8}; }
@@ -1126,7 +1126,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   }
   function frame(now){
     var dt = Math.min(50, now - last) / 16.7; last = now;
-    px += (tx - px) * .05; py += (ty - py) * .05;
+    px += (tx - px) * .05; py += (ty - py) * .05; cf += (cfT - cf) * Math.min(1, .12 * dt);
     ctx.clearRect(0, 0, W, H);
     for(var i = 0; i < ps.length; i++){
       var p = ps[i];
@@ -1135,19 +1135,27 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
         if(p.y < -10){ p.y = H + 10; p.x = Math.random() * W; }
         if(p.x < -10) p.x = W + 10; if(p.x > W + 10) p.x = -10;
       }
+      var dx = p.x + px * p.z * 24, fw = Math.max(1, (cr - cl) * .09), u = Math.min(Math.max(0, Math.min(1, (dx - cl) / fw)), Math.max(0, Math.min(1, (cr - dx) / fw))), inC = u * u * (3 - 2 * u), kk = 1 - inC * (1 - cf);
+      if(kk < .01) continue;
       var tw = .65 + .35 * Math.sin(now * .001 * p.sp + p.ph), d = p.r * 7;
-      ctx.globalAlpha = p.a * (reduce ? .8 : tw);
-      ctx.drawImage(sprite, p.x + px * p.z * 24 - d / 2, p.y + py * p.z * 24 - d / 2, d, d);
+      ctx.globalAlpha = p.a * kk * (reduce ? .8 : tw);
+      ctx.drawImage(sprite, dx - d / 2, p.y + py * p.z * 24 - d / 2, d, d);
     }
     ctx.globalAlpha = 1;
     if(on && !reduce) raf = requestAnimationFrame(frame); else raf = 0;
   }
   function upd(){
-    var r = act2.getBoundingClientRect(), vh = scene.clientHeight, range = Math.max(1, act2.offsetHeight - 2 * vh), tp = Math.max(0, Math.min(1, (-r.top / range - .3) / .68));
-    var shEl = document.getElementById('sheet'), inView = r.top < vh * .9 && tp < .999, o = inView ? 1 - tp * tp * (3 - 2 * tp) : 0; if(shEl && shEl.classList.contains('open')) o = 0; var os = o.toFixed(3);
+    var r = act2.getBoundingClientRect(), vh = scene.clientHeight, range = Math.max(1, act2.offsetHeight - 2 * vh), tp = Math.max(0, Math.min(1, (-r.top / range - .3) / .68)), a = Math.max(0, Math.min(1, -r.top / (.7 * vh)));
+    var sr = scene.getBoundingClientRect(); cl = sr.left; cr = sr.right; wide = sr.width < window.innerWidth - 40;
+    var sm = function(t){ t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+    var shEl = document.getElementById('sheet'), open = !!(shEl && shEl.classList.contains('open'));
+    /* centre column: no dust on page two (wide screens), dust on page three, none on the sky pages or while a drop is open; the sides always keep their dust */
+    cfT = open ? 0 : ((wide ? 0 : 1) + (wide ? 1 : 0) * sm(a)) * (1 - sm(tp));
+    var inView = r.top < vh * .9, os = inView ? '1' : '0';
     if(os !== shown){ shown = os; cv.style.opacity = os; }
     if(inView && !on){ on = true; last = performance.now(); if(!raf) raf = requestAnimationFrame(frame); }
     if(!inView && on){ on = false; }
+    if(reduce){ cf = cfT; frame(performance.now()); }
   }
   size(); window.addEventListener('resize', function(){ size(); upd(); if(reduce) frame(performance.now()); });
   window.addEventListener('pointermove', function(e){ tx = e.clientX / window.innerWidth - .5; ty = e.clientY / window.innerHeight - .5; });
