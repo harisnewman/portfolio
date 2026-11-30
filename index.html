@@ -114,6 +114,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .sc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 18%;color:#efe6d6}
 .sc h2{margin:0 0 12px;font:900 clamp(26px,5vw,44px)/1.3 'Playfair Display','Vazir',serif;letter-spacing:-.01em}
 .sc p{margin:0;max-width:30ch;font:300 14px/2 var(--fa);color:#d9ccb6}
+.dust2{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;display:block}
 .sc p a.il{margin:0;padding:0 0 1px;font:inherit;color:#fff;border-bottom:1px solid rgba(255,255,255,.65);text-decoration:none}
 .sc p a.il:hover,.sc p a.il:focus-visible{border-bottom-color:#fff;outline:0}
 .sx{position:absolute;z-index:2;width:36px;height:36px;border:0;background:none;color:#efe6d6;font:300 30px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;-webkit-tap-highlight-color:transparent}
@@ -129,7 +130,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 0;display:block;filter:contrast(1.03)}
 .ab-edge{position:absolute;left:0;top:-47px;width:100%;height:48px;display:block}
 .ab-in{position:relative;z-index:1;max-width:560px;width:100%;margin:0 auto}
-.ab-h{margin:0;font:500 clamp(30px,8.6vw,54px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
+.ab-h{margin:0;font:500 clamp(20px,5.4vw,30px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
 .ab-h .w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(10px);transition:opacity .7s ease,filter .7s ease,transform .7s ease}
 .ab-line{display:block;width:min(260px,70%);height:14px;margin:6px 0 26px auto;overflow:visible}
 .ab-line path{fill:none;stroke:#c9a36a;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s ease 1s}
@@ -187,6 +188,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="#2f2319"/></svg>
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
   <div class="skytint" id="skytint" aria-hidden="true"></div>
+  <canvas class="dust2" id="dust2" aria-hidden="true"></canvas>
   <canvas class="stars" id="stars" aria-hidden="true"></canvas>
   <canvas class="planes" id="planes" aria-hidden="true"></canvas>
   <div class="pic fg" id="picfg"><img src="img/page3_fg.webp" width="1254" height="1254" alt="" aria-hidden="true"></div>
@@ -508,9 +510,9 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     tideP = clamp((-r.top / range - .3) / .68, 0, 1);
     scene.classList.toggle('tided', tideP > .04);
     if(H <= 0) return;
-    var ep = ease(tideP), amp = reduce ? 0 : 14 * Math.sin(Math.PI * tideP), t = now / 1000, d = 'M-20 ' + (H + 30), x;
+    var ep = ease(tideP), amp = reduce ? 0 : 14 * Math.sin(Math.PI * tideP), t = now / 1000, d = 'M-20 ' + (H + 30), x, sf = ease(clamp(-r.top / (.7 * scene.clientHeight), 0, 1));
     for(x = -20; x <= W + 20; x += 10){
-      var th = surface(x, now) * 2.5 * (1 - ep) + ep * (H + 46);
+      var th = surface(x, now) * 2.5 * (1 - ep) * sf + ep * (H + 46);
       var y = H - th + amp * (Math.sin(x * .017 + t * 1.5) * .6 + Math.sin(x * .031 - t * 1.1) * .4);
       d += 'L' + x + ' ' + y.toFixed(1);
     }
@@ -1098,5 +1100,50 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 </script>
 
 
+<script>
+/* the floating dust of page one, carried over to pages two and three; it fades out as the sky page rises */
+(function(){
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var act2 = document.getElementById('act2'), scene = document.getElementById('scene'), cv = document.getElementById('dust2');
+  if(!act2 || !scene || !cv) return;
+  var ctx = cv.getContext('2d'), W = 0, H = 0, dpr = 1, ps = [], px = 0, py = 0, tx = 0, ty = 0, raf = 0, on = false, last = 0, shown = -1;
+  var sprite = document.createElement('canvas'); sprite.width = sprite.height = 64;
+  (function(){ var s = sprite.getContext('2d'), gr = s.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); s.fillStyle = gr; s.fillRect(0, 0, 64, 64); })();
+  function make(){ return {x: Math.random() * W, y: Math.random() * H, r: .6 + Math.pow(Math.random(), 2.2) * 4.2, a: .15 + Math.random() * .5, vy: -(.05 + Math.random() * .22), vx: (Math.random() - .5) * .08, ph: Math.random() * 6.28, sp: .3 + Math.random() * .7, z: .2 + Math.random() * .8}; }
+  function size(){
+    dpr = Math.min(2, window.devicePixelRatio || 1); W = scene.clientWidth; H = scene.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var n = W < 700 ? 38 : 70; ps = []; for(var i = 0; i < n; i++) ps.push(make());
+  }
+  function frame(now){
+    var dt = Math.min(50, now - last) / 16.7; last = now;
+    px += (tx - px) * .05; py += (ty - py) * .05;
+    ctx.clearRect(0, 0, W, H);
+    for(var i = 0; i < ps.length; i++){
+      var p = ps[i];
+      if(!reduce){
+        p.y += p.vy * dt * (.6 + p.z); p.x += (p.vx + Math.sin(now * .0004 * p.sp + p.ph) * .12) * dt;
+        if(p.y < -10){ p.y = H + 10; p.x = Math.random() * W; }
+        if(p.x < -10) p.x = W + 10; if(p.x > W + 10) p.x = -10;
+      }
+      var tw = .65 + .35 * Math.sin(now * .001 * p.sp + p.ph), d = p.r * 7;
+      ctx.globalAlpha = p.a * (reduce ? .8 : tw);
+      ctx.drawImage(sprite, p.x + px * p.z * 24 - d / 2, p.y + py * p.z * 24 - d / 2, d, d);
+    }
+    ctx.globalAlpha = 1;
+    if(on && !reduce) raf = requestAnimationFrame(frame); else raf = 0;
+  }
+  function upd(){
+    var r = act2.getBoundingClientRect(), vh = scene.clientHeight, range = Math.max(1, act2.offsetHeight - 2 * vh), tp = Math.max(0, Math.min(1, (-r.top / range - .3) / .68));
+    var inView = r.top < vh * .9 && tp < .999, o = inView ? 1 - tp * tp * (3 - 2 * tp) : 0, os = o.toFixed(3);
+    if(os !== shown){ shown = os; cv.style.opacity = os; }
+    if(inView && !on){ on = true; last = performance.now(); if(!raf) raf = requestAnimationFrame(frame); }
+    if(!inView && on){ on = false; }
+  }
+  size(); window.addEventListener('resize', function(){ size(); upd(); if(reduce) frame(performance.now()); });
+  window.addEventListener('pointermove', function(e){ tx = e.clientX / window.innerWidth - .5; ty = e.clientY / window.innerHeight - .5; });
+  window.addEventListener('scroll', upd, {passive: true}); upd(); if(reduce) frame(performance.now());
+})();
+</script>
 </body>
 </html>
