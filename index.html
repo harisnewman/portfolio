@@ -129,7 +129,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0% 0%;display:block}
 .ab-edge{position:absolute;left:0;top:-47px;width:100%;height:48px;display:block}
 .ab-in{position:absolute;z-index:1;top:max(9%,56px);right:max(20px,env(safe-area-inset-right,0px));width:min(41%,200px);margin:0}
-.ab-h{margin:0;font:500 clamp(20px,5.4vw,30px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
+.ab-h{margin:0;font:500 clamp(16px,4.2vw,22px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
 .ab-h .w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(10px);transition:opacity .7s ease,filter .7s ease,transform .7s ease}
 .ab-line{display:block;width:min(260px,70%);height:14px;margin:6px 0 14px auto;overflow:visible}
 .ab-line path{fill:none;stroke:#c9a36a;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s ease 1s}
@@ -469,10 +469,10 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   /* the ink reservoir along the top edge: a few millimetres thick, it pools toward the side the phone tilts to */
   var gT = 0, gP = 0, gV = 0, devG = 0, dragging = false, lastNow = 0;
   function surface(x, now){
-    var m = Math.min(1, Math.abs(gP)), gc = clamp(gP, -1, 1), xc = W / 2 + gc * W * .3, z = (x - xc) / (W * .22);
-    var y = 16 * (1 - .6 * m) + 26 * m * Math.exp(-z * z)
-          + 2.2 * Math.sin(x * .035 + now * .0012) * (1 - .3 * m) + 1.4 * Math.sin(x * .09 - now * .0017)
-          + gc * (x - W / 2) / (W / 2) * 4;
+    /* thickness of the ink along the top edge: lively waves, and when the phone tilts the ink slides to the low side and piles up there */
+    var m = Math.min(1, Math.abs(gP)), gc = clamp(gP, -1, 1), xc = W / 2 + gc * W * .36, z = (x - xc) / (W * .26);
+    var wv = 4.2 * Math.sin(x * .035 + now * .0014) + 2.6 * Math.sin(x * .09 - now * .002) + 1.6 * Math.sin(x * .055 + now * .0031);
+    var y = 16 * (1 - .55 * m) + 80 * m * Math.exp(-z * z) + wv * (1 - .25 * m) + gc * (x - W / 2) / (W / 2) * 16;
     return Math.max(2, y);
   }
   function physics(now){
@@ -489,16 +489,29 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   scene.addEventListener('pointerdown', function(e){ if(e.clientY - scene.getBoundingClientRect().top < 150){ dragging = true; setT(e); } });
   scene.addEventListener('pointermove', function(e){ if(dragging) setT(e); });
   ['pointerup','pointercancel','pointerleave'].forEach(function(n){ scene.addEventListener(n, function(){ dragging = false; }); });
+  var oriN = 0, oriG = 0, oriB = 0;
+  if(/tilt/.test(location.hash)){ /* open the page with #tilt at the end of the address to see live sensor values */
+    var dbg = document.createElement('div'); dbg.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99999;padding:6px 8px;background:rgba(0,0,0,.75);color:#7CFC00;font:12px/1.5 monospace;white-space:pre;pointer-events:none';
+    document.body.appendChild(dbg); setInterval(function(){ dbg.textContent = 'secure: ' + window.isSecureContext + '\nreduced-motion: ' + reduce + '\nevents: ' + oriN + '\ngamma: ' + (oriG == null ? 'null' : oriG.toFixed(1)) + '  beta: ' + (oriB == null ? 'null' : oriB.toFixed(1)) + '\ndevG: ' + devG.toFixed(2) + '  pool: ' + gP.toFixed(2); }, 250);
+  }
   function onOri(e){
     if(e.gamma == null) return;
     var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     var tilt = ang === 90 ? -e.beta : (ang === 270 || ang === -90) ? e.beta : ang === 180 ? -e.gamma : e.gamma;
-    if(Math.abs(tilt) < 2) tilt = 0;
-    devG = clamp(tilt / 22, -1, 1);
+    oriN++; oriG = e.gamma; oriB = e.beta; if(Math.abs(tilt) < 1.5) tilt = 0;
+    devG = clamp(tilt / 18, -1, 1);
   }
+  /* Chrome now also has DeviceOrientationEvent.requestPermission, so its presence no longer means "iOS only": always listen, and only if no sensor data shows up offer a button that asks for permission */
+  var tiltBtn = null, needTilt = false;
+  function syncTilt(){ if(tiltBtn) tiltBtn.hidden = !(needTilt && started); }
   if(!reduce && 'DeviceOrientationEvent' in window){
+    window.addEventListener('deviceorientation', onOri);
     var DOE = window.DeviceOrientationEvent;
-    if(typeof DOE.requestPermission !== 'function') window.addEventListener('deviceorientation', onOri);
+    if(typeof DOE.requestPermission === 'function' && window.matchMedia('(pointer:coarse)').matches){
+      tiltBtn = document.createElement('button'); tiltBtn.type = 'button'; tiltBtn.id = 'tiltbtn'; tiltBtn.className = 'tiltbtn'; tiltBtn.hidden = true; tiltBtn.textContent = DEF.tiltButton; scene.appendChild(tiltBtn);
+      tiltBtn.addEventListener('click', function(){ DOE.requestPermission().then(function(r){ if(r === 'granted'){ needTilt = false; syncTilt(); } }).catch(function(){}); });
+      setTimeout(function(){ if(!oriN){ needTilt = true; syncTilt(); } }, 1800);
+    }
   }
 
   var started = false, t0 = 0, visible = false, running = false;
@@ -582,6 +595,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     var vh = scene.clientHeight, s = window.scrollY - act2.offsetTop, inZ = s > -.5 * vh && s < .04 * vh;
     if(inZ && !started){ visible = true; begin(); go(); }
     else if(!inZ && started){ if(sheet.classList.contains('open')) closeSheet(); started = false; scene.classList.remove('on'); render(performance.now()); }
+    syncTilt();
   }
   if('IntersectionObserver' in window){
     new IntersectionObserver(function(en){ visible = en[0].intersectionRatio > 0; if(visible) go(); }, {threshold: [0]}).observe(scene);
