@@ -128,7 +128,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .about{position:absolute;inset:0;z-index:2;visibility:hidden;background:#000;color:#efe4cf;will-change:transform;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(26px,env(safe-area-inset-right,0px)) max(96px,13vh) max(26px,env(safe-area-inset-left,0px))}
 .about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0% 0%;display:block}
 .ab-edge{position:absolute;left:0;top:-47px;width:100%;height:48px;display:block}
-.ab-in{position:absolute;z-index:1;top:max(9%,56px);right:max(20px,env(safe-area-inset-right,0px));width:min(41%,200px);margin:0}
+.ab-in{position:absolute;z-index:1;top:max(9%,56px);right:max(20px,env(safe-area-inset-right,0px));width:min(60%,250px);margin:0}
 .ab-h{margin:0;font:500 clamp(16px,4.2vw,22px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
 .ab-h .w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(10px);transition:opacity .7s ease,filter .7s ease,transform .7s ease}
 .ab-line{display:block;width:min(260px,70%);height:14px;margin:6px 0 14px auto;overflow:visible}
@@ -145,7 +145,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 .ab-c{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:48px;margin:0;padding:10px 2px;color:#efe4cf;text-decoration:none;border-bottom:1px solid rgba(201,163,106,.28);-webkit-tap-highlight-color:transparent}
 .ab-c:last-child{border-bottom:0}
 .ab-c .l{font:300 12px/1.6 var(--fa);color:#cbbba0;text-align:right}
-.ab-c .v{direction:ltr;unicode-bidi:plaintext;font:400 15px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.01em;color:#f3e9d4;overflow-wrap:anywhere;text-align:right}
+.ab-c .v{direction:ltr;unicode-bidi:plaintext;font:400 15px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.01em;color:#f3e9d4;white-space:nowrap;overflow:hidden;text-align:right}
 .ab-c:hover .v,.ab-c:active .v{color:#fff}
 .ab-c:focus-visible{outline:2px solid #efe4cf;outline-offset:2px;border-radius:4px}
 /* desktop / wide screens: pages 2-4 keep their phone-sized stage in the centre; the stage edges fade into the black page, like page one */
@@ -1116,7 +1116,18 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     if(ph && /^[+\d][\d\s()-]{4,}$/.test(ph)) row('موبایل', ph, 'tel:' + ph.replace(/[^\d+]/g, ''), false, n++);
     if(em && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) row('ایمیل', em, 'mailto:' + em, false, n++);
     if(tg && /^[A-Za-z0-9_]{3,}$/.test(tg)) row('تلگرام', '@' + tg, 'https://t.me/' + tg, true, n++);
+    fit();
   }
+  /* each value stays on ONE line: shrink the font only as much as needed to fit the column */
+  function fit(){
+    var vs = tx.querySelectorAll('.v');
+    for(var i = 0; i < vs.length; i++){
+      var v = vs[i], fs = 15; v.style.fontSize = fs + 'px';
+      while(v.scrollWidth > v.clientWidth + 0.5 && fs > 8){ fs -= .5; v.style.fontSize = fs + 'px'; }
+    }
+  }
+  window.addEventListener('resize', fit);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
   build(DEF);
   try{ __loadContent().then(function(c){ if(c && c.about) build(c.about); }).catch(function(){}); }catch(e){}
   var seen = false;
