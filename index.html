@@ -125,32 +125,32 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 
 @media (prefers-reduced-motion:reduce){.photo{animation:none}.grain{animation:none}.cue::after{animation:none}}
 #credits{display:none!important}
-.about{position:absolute;inset:0;z-index:2;visibility:hidden;background:#17110c;color:#efe4cf;will-change:transform;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(26px,env(safe-area-inset-right,0px)) max(96px,13vh) max(26px,env(safe-area-inset-left,0px))}
-.about::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(23,17,12,.2) 0,rgba(23,17,12,0) 30%,rgba(23,17,12,.78) 58%,#17110c 88%)}
-.about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 0;display:block;filter:contrast(1.03)}
+.about{position:absolute;inset:0;z-index:2;visibility:hidden;background:#000;color:#efe4cf;will-change:transform;display:flex;flex-direction:column;justify-content:flex-end;padding:0 max(26px,env(safe-area-inset-right,0px)) max(96px,13vh) max(26px,env(safe-area-inset-left,0px))}
+.about .ab-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:0% 0%;display:block}
 .ab-edge{position:absolute;left:0;top:-47px;width:100%;height:48px;display:block}
-.ab-in{position:relative;z-index:1;max-width:560px;width:100%;margin:0 auto}
+.ab-in{position:absolute;z-index:1;top:max(9%,56px);right:max(20px,env(safe-area-inset-right,0px));width:min(41%,200px);margin:0}
 .ab-h{margin:0;font:500 clamp(20px,5.4vw,30px)/1.75 'Vazir',system-ui,sans-serif;text-align:right}
 .ab-h .w{display:inline-block;opacity:0;filter:blur(7px);transform:translateY(10px);transition:opacity .7s ease,filter .7s ease,transform .7s ease}
-.ab-line{display:block;width:min(260px,70%);height:14px;margin:6px 0 26px auto;overflow:visible}
+.ab-line{display:block;width:min(260px,70%);height:14px;margin:6px 0 14px auto;overflow:visible}
 .ab-line path{fill:none;stroke:#c9a36a;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.1s ease 1s}
 .ab-t{margin:0 0 14px;font:300 15px/2.2 var(--fa);color:#cbbba0;text-align:right;opacity:0;transform:translateY(8px);transition:opacity .8s ease,transform .8s ease}
 .scene svg.ab-edge{position:absolute;inset:auto;left:0;top:-47px;width:100%;height:48px;mix-blend-mode:normal;overflow:hidden}
-.scene svg.ab-line{position:static;inset:auto;width:min(260px,70%);height:14px;margin:6px 0 26px auto;mix-blend-mode:normal;overflow:visible}
+.scene svg.ab-line{position:static;inset:auto;width:100%;height:14px;margin:4px 0 12px auto;mix-blend-mode:normal;overflow:visible}
 .about.in .ab-h .w{opacity:1;filter:none;transform:none}
 .about.in .ab-line path{stroke-dashoffset:0}
 .about.in .ab-t{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.about .w,.about .ab-t{transition:none;opacity:1;filter:none;transform:none}.ab-line path{transition:none;stroke-dashoffset:0}}
 
 
-.ab-c{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:48px;margin:0;padding:12px 2px;color:#efe4cf;text-decoration:none;border-bottom:1px solid rgba(201,163,106,.28);-webkit-tap-highlight-color:transparent}
+.ab-c{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:48px;margin:0;padding:10px 2px;color:#efe4cf;text-decoration:none;border-bottom:1px solid rgba(201,163,106,.28);-webkit-tap-highlight-color:transparent}
 .ab-c:last-child{border-bottom:0}
-.ab-c .l{font:300 13px/1.6 var(--fa);color:#cbbba0;white-space:nowrap}
-.ab-c .v{direction:ltr;unicode-bidi:plaintext;font:400 17px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.01em;color:#f3e9d4;overflow-wrap:anywhere;text-align:left}
+.ab-c .l{font:300 12px/1.6 var(--fa);color:#cbbba0;text-align:right}
+.ab-c .v{direction:ltr;unicode-bidi:plaintext;font:400 15px/1.4 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.01em;color:#f3e9d4;overflow-wrap:anywhere;text-align:right}
 .ab-c:hover .v,.ab-c:active .v{color:#fff}
 .ab-c:focus-visible{outline:2px solid #efe4cf;outline-offset:2px;border-radius:4px}
 /* desktop / wide screens: pages 2-4 keep their phone-sized stage in the centre; the stage edges fade into the black page, like page one */
 @media (min-aspect-ratio:5/6){
+  .ab-in{right:calc(9% + 8px);width:min(34%,180px)}
   .scene{width:min(100%,max(360px,calc(100svh*.58)));margin:0 auto;z-index:1;
     -webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
 }
@@ -185,7 +185,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
     <g id="flies" fill="#2b2018"></g>
     <g id="ink" fill="#34261c"></g>
   </svg>
-  <div class="about" id="about" aria-label="About"><img class="ab-img" src="img/about.jpg" width="1086" height="1448" alt="Hossein at a café table, looking at his phone"><svg class="ab-edge" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path fill="#17110c" d="M0 48 L0 30 C40 18 70 40 110 27 S180 12 230 31 S300 16 350 29 S430 38 500 22 S600 31 700 24 S800 34 900 21 S1000 29 1000 48 Z"/></svg><div class="ab-in" dir="rtl" lang="fa"><h2 class="ab-h" id="abh"></h2><svg class="ab-line" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 2 120 13 190 6 S290 10 317 4"/></svg><div id="abt"></div></div></div>
+  <div class="about" id="about" aria-label="About"><img class="ab-img" src="img/about.jpg" width="941" height="1672" alt="Black and white portrait of Hossein Hosseini, hand under his chin"><svg class="ab-edge" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path fill="#000" d="M0 48 L0 30 C40 18 70 40 110 27 S180 12 230 31 S300 16 350 29 S430 38 500 22 S600 31 700 24 S800 34 900 21 S1000 29 1000 48 Z"/></svg><div class="ab-in" dir="rtl" lang="fa"><h2 class="ab-h" id="abh"></h2><svg class="ab-line" viewBox="0 0 320 14" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M3 9 C60 2 120 13 190 6 S290 10 317 4"/></svg><div id="abt"></div></div></div>
   <svg class="tide" id="tide" aria-hidden="true"><path id="tp" fill="rgb(98,172,180)"/></svg>
   <div class="pic" id="pic"><img src="img/page3.jpg" width="1254" height="1254" alt="Illustration of Hossein sitting on a balcony wall under a blue sky"></div>
   <div class="skytint" id="skytint" aria-hidden="true"></div>
