@@ -467,7 +467,7 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   });
 
   /* the ink reservoir along the top edge: a few millimetres thick, it pools toward the side the phone tilts to */
-  var gT = 0, gP = 0, gV = 0, devG = 0, dragging = false, lastNow = 0;
+  var gT = 0, gP = 0, gV = 0, devG = 0, devS = 0, dragging = false, lastNow = 0;
   function surface(x, now){
     /* thickness of the ink along the top edge: lively waves, and when the phone tilts the ink slides to the low side and piles up there */
     var m = Math.min(1, Math.abs(gP)), gc = clamp(gP, -1, 1), xc = W / 2 + gc * W * .36, z = (x - xc) / (W * .26);
@@ -477,8 +477,10 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   }
   function physics(now){
     var dt = Math.min(50, (now - lastNow) || 16) / 16.7; lastNow = now;
-    var target = reduce ? 0 : (dragging ? gT : devG);
-    gV += ((target - gP) * .07 - gV * .13) * dt; gP = clamp(gP + gV * dt, -1.15, 1.15);
+    /* sensor tilt: slow, nearly critically damped spring so the liquid drifts to the corner; finger drag stays livelier */
+    devS += (devG - devS) * Math.min(1, .035 * dt);
+    var target = reduce ? 0 : (dragging ? gT : devS), k = dragging ? .07 : .009, c = dragging ? .13 : .19;
+    gV += ((target - gP) * k - gV * c) * dt; gP = clamp(gP + gV * dt, -1.15, 1.15);
   }
   function drawPool(now){
     var d = 'M-30 -60H' + (W + 30) + 'V' + surface(W + 30, now).toFixed(1);
