@@ -517,8 +517,9 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
       d += 'L' + x + ' ' + y.toFixed(1);
     }
     tp.setAttribute('d', d + 'L' + (W + 20) + ' ' + (H + 30) + 'Z');
-    var tf = ep <= 0 ? '' : 'translateY(' + Math.max(0, (H + 70) * (1 - ep)).toFixed(1) + 'px)';
-    pic.style.transform = tf; picfg.style.transform = tf; wallwrap.style.transform = tf || 'translateY(120%)';
+    /* once the about page is fully in, park the sky picture a hair above the bottom edge so it is already decoded and painted when the tide starts */
+    var tf = ep <= 0 ? (sf > .99 ? 'translateY(' + (H - 3) + 'px)' : '') : 'translateY(' + Math.max(0, (H + 70) * (1 - ep)).toFixed(1) + 'px)';
+    pic.style.transform = tf; picfg.style.transform = tf; wallwrap.style.transform = ep <= 0 ? 'translateY(120%)' : tf;
   }
   window.addEventListener('scroll', function(){ drawTide(performance.now()); }, {passive: true});
 
@@ -576,16 +577,17 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
 
   function begin(){ replan(); started = true; t0 = performance.now(); scene.classList.add('on'); }
   window.__restartInk = function(){ if(sheet.classList.contains('open')) closeSheet(); started = false; scene.classList.remove('on'); render(performance.now()); void scene.offsetWidth; begin(); go(); };
+  /* the drops belong to page two only: leaving it (up or down) wipes them at once, arriving replays the whole drip with new random places */
+  function zone(){
+    var vh = scene.clientHeight, s = window.scrollY - act2.offsetTop, inZ = s > -.5 * vh && s < .04 * vh;
+    if(inZ && !started){ visible = true; begin(); go(); }
+    else if(!inZ && started){ if(sheet.classList.contains('open')) closeSheet(); started = false; scene.classList.remove('on'); render(performance.now()); }
+  }
   if('IntersectionObserver' in window){
-    new IntersectionObserver(function(en){
-      var r = en[0].intersectionRatio;
-      visible = r > 0;
-      if(r >= .5 && !started) begin();
-      if(r === 0 && started){ started = false; scene.classList.remove('on'); render(performance.now()); }
-      if(visible) go();
-    }, {threshold: [0, .5]}).observe(scene);
-  } else { visible = true; begin(); go(); }
-  render(performance.now());
+    new IntersectionObserver(function(en){ visible = en[0].intersectionRatio > 0; if(visible) go(); }, {threshold: [0]}).observe(scene);
+  } else visible = true;
+  window.addEventListener('scroll', zone, {passive: true}); window.addEventListener('resize', zone);
+  render(performance.now()); zone();
 })();
 </script>
 
@@ -698,14 +700,21 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   function stops(){ var t = act2.offsetTop, vh = scene.clientHeight, h = act2.offsetHeight; return [0, t, t + Math.round(.7 * vh), t + h - 2 * vh, t + h - vh]; }
   function near(y){ var st = stops(), bi = 0, i; for(i = 1; i < st.length; i++) if(Math.abs(st[i] - y) < Math.abs(st[bi] - y)) bi = i; return bi; }
   function stop(){ if(anim){ cancelAnimationFrame(anim.raf); anim = null; } }
+  /* where the sky tide starts to rise; between the about stop and this point nothing on screen changes */
+  function tideStart(){ var t = act2.offsetTop, vh = scene.clientHeight, h = act2.offsetHeight; return t + .3 * Math.max(1, h - 2 * vh) + 1; }
   function go(i, instant){
-    var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i]; stop();
+    var st = stops(); i = Math.max(0, Math.min(st.length - 1, i)); var from = window.scrollY, to = st[i], final = to, ts = tideStart(); stop();
     if(instant || reduce || Math.abs(to - from) < 2){ window.scrollTo(0, to); return; }
-    var dist = Math.abs(to - from), slow = from >= st[2] - 6 && to >= st[2] - 6, dur = slow ? 2600 : Math.max(380, Math.min(1500, 380 + dist * .75)), t0 = performance.now(); anim = {};
+    var tide = false, slow = false;
+    if(from >= st[2] - 6 && to >= st[2] - 6 && Math.max(from, to) <= st[3] + 6){
+      /* about <-> sky: skip the idle stretch so the tide rises at once, and keep it quick and smooth */
+      tide = true; if(from < ts) { from = ts - 1; window.scrollTo(0, from); } if(to < ts) to = ts - 1;
+    } else slow = from >= st[2] - 6 && to >= st[2] - 6;
+    var dist = Math.abs(to - from), dur = tide ? 1700 : slow ? 2600 : Math.max(380, Math.min(1500, 380 + dist * .75)), t0 = performance.now(); anim = {};
     (function step(now){
-      var u = Math.min(1, (now - t0) / dur), e = slow ? (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : 1 - Math.pow(1 - u, 3);
+      var u = Math.min(1, (now - t0) / dur), e = tide ? .5 - .5 * Math.cos(Math.PI * u) : slow ? (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2) : 1 - Math.pow(1 - u, 3);
       window.scrollTo(0, from + (to - from) * e);
-      if(u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; lastW = performance.now(); }
+      if(u < 1) anim.raf = requestAnimationFrame(step); else { anim = null; lastW = performance.now(); if(final !== to) window.scrollTo(0, final); }
     })(t0);
   }
   /* ---- the ink loop: black ink rises over the last page, then drains downward off page one ---- */
@@ -1162,6 +1171,10 @@ a.cr-row:focus-visible .cr-val{outline:2px solid #fff;outline-offset:4px}
   window.addEventListener('scroll', upd, {passive: true}); upd(); if(reduce) frame(performance.now());
   var shEl2 = document.getElementById('sheet'); if(shEl2 && window.MutationObserver) new MutationObserver(upd).observe(shEl2, {attributes: true, attributeFilter: ['class']});
 })();
+</script>
+<script>
+/* decode the big pictures once the page has loaded so no page waits for them when it first appears */
+window.addEventListener('load', function(){ Array.prototype.forEach.call(document.querySelectorAll('.pic img, .ab-img, .bg'), function(im){ if(im.decode) im.decode().catch(function(){}); }); });
 </script>
 </body>
 </html>
